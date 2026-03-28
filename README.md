@@ -90,8 +90,9 @@ All times are defaults — configurable during onboarding.
 | `litmus-leisure` | 03:00 daily | Switches workers to thinking mode; reads arxiv; writes structured notes |
 | `litmus-synthesizer` | 04:00 daily | Distills notes + attempts into skills library; writes research agenda |
 | `litmus-dawn` | 06:00 daily | Reads synthesizer output; queues today's experiments; wakes workers |
-| `litmus-watchdog` | Every 30 min | Liveness check, escape mode on zero improvements |
+| `litmus-watchdog` | Every 30 min | Liveness check, disk check, escape mode on zero improvements |
 | `litmus-digest` | 08:00 daily | Morning research narrative → delivered to your chat |
+| `litmus-archive` | Every 3 days | Cleanup old attempts + multi-day research checkpoint |
 
 ---
 

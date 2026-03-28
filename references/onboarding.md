@@ -60,11 +60,13 @@ Template for the opening message:
 > 08:00  Digest       morning research narrative delivered to you
 > Every 2h  Director  steers workers, triggers pivots on stagnation
 > Every 30m Watchdog  liveness + escape mode if no progress
+> Every 3d  Archive   cleanup old attempts + multi-day research checkpoint
 > ```
 > These are the defaults — you can shift any of them. Common adjustments:
 > - Short nights (e.g. wake at 05:00): leisure 01:00 → synth 02:00 → dawn 03:00 → digest 06:00
 > - Want more thinking time: extend leisure window (e.g. 02:00–07:00, synth at 04:00)
 > - Want frequent steering: director every 1h instead of 2h
+> - Longer archive window (less churn): archive every 7d instead of 3d
 >
 > **Agents & compute**
 > - Number of agents: **[GPU-based recommendation]**
@@ -349,10 +351,11 @@ bash {baseDir}/scripts/setup-cron.sh \
   --dawn-time      "06:00" \
   --digest-time    "08:00" \
   --director-hours 2 \
-  --watchdog-minutes 30
+  --watchdog-minutes 30 \
+  --archive-days   3
 ```
 
-The script prints 6 cron job definitions. Run each `cron action:"add"` call.
+The script prints 7 cron job definitions. Run each `cron action:"add"` call.
 Only pass the flags that differ from defaults — omitted flags use the script's built-in defaults.
 
 ---

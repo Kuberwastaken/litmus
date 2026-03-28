@@ -113,10 +113,146 @@ EOF
 
 ---
 
-## Step 4 — Validate and Write Skills
+## Step 4 — Skills Promotion: Pending → Canon
 
-For each validated improvement (attempt with `status == "improved"`) that does NOT yet have a
-corresponding skill file:
+Skills require independent corroboration before entering the canon library. A single agent's
+improvement could be a fluke, a dataset artefact, or overfit to one set of conditions. The
+Synthesizer is the only entity that promotes skills — workers only ever write to `pending/`.
+
+### 4a — Promote pending skills with sufficient evidence
+
+```bash
+python3 - << 'EOF'
+import json, glob, os, shutil, re
+from collections import defaultdict
+
+SHARED_DIR = "SHARED_DIR"
+PENDING_DIR = f"{SHARED_DIR}/skills/pending"
+CANON_DIR = f"{SHARED_DIR}/skills"
+ATTEMPTS_DIR = f"{SHARED_DIR}/attempts"
+
+MIN_EVIDENCE_COUNT = 3   # total corroborating attempts
+MIN_AGENT_COUNT = 2      # must come from at least 2 different agents
+
+os.makedirs(PENDING_DIR, exist_ok=True)
+
+# Load all attempts
+attempts = []
+for f in glob.glob(f"{ATTEMPTS_DIR}/*.json"):
+    try:
+        d = json.load(open(f))
+        if d.get("status") == "improved" and d.get("val_bpb", 0) > 0:
+            attempts.append(d)
+    except: pass
+
+def extract_keywords(text):
+    """Pull lowercase words ≥4 chars from text for fuzzy matching."""
+    return set(w.lower() for w in re.findall(r'\b\w{4,}\b', text))
+
+promote = []
+keep_pending = []
+reject = []
+
+for pending_file in glob.glob(f"{PENDING_DIR}/*.md"):
+    content = open(pending_file).read()
+
+    # Extract skill name and keywords from filename + content
+    skill_name = os.path.basename(pending_file).replace('.md', '')
+    skill_keywords = extract_keywords(skill_name + " " + content[:500])
+
+    # Find corroborating attempts: different experiments that improved AND touch the same area
+    corroborating = []
+    contradicting = []
+    for a in attempts:
+        title_kw = extract_keywords(a.get("title", "") + " " + a.get("focus_area", ""))
+        overlap = len(skill_keywords & title_kw)
+        if overlap >= 2:
+            corroborating.append(a)
+
+    # Also count contradicting evidence: same keywords but no_improvement
+    all_same_area = []
+    for f in glob.glob(f"{ATTEMPTS_DIR}/*.json"):
+        try:
+            d = json.load(open(f))
+            title_kw = extract_keywords(d.get("title", "") + " " + d.get("focus_area", ""))
+            if len(skill_keywords & title_kw) >= 2 and d.get("status") == "no_improvement":
+                contradicting.append(d)
+        except: pass
+
+    unique_agents = set(a["agent_id"] for a in corroborating)
+    n_corroborate = len(corroborating)
+    n_contradict = len(contradicting)
+
+    print(f"\n{skill_name}:")
+    print(f"  Corroborating: {n_corroborate} from {len(unique_agents)} agents")
+    print(f"  Contradicting: {n_contradict}")
+
+    if n_corroborate >= MIN_EVIDENCE_COUNT and len(unique_agents) >= MIN_AGENT_COUNT:
+        if n_contradict > n_corroborate * 2:
+            print(f"  → REJECT (contradictions outweigh evidence {n_contradict} vs {n_corroborate})")
+            reject.append((pending_file, skill_name, n_corroborate, n_contradict))
+        else:
+            print(f"  → PROMOTE to canon ✓")
+            promote.append((pending_file, skill_name, n_corroborate, len(unique_agents)))
+    else:
+        print(f"  → Keep pending (need {MIN_EVIDENCE_COUNT} from {MIN_AGENT_COUNT} agents)")
+        keep_pending.append((pending_file, skill_name, n_corroborate))
+
+print(f"\n=== Promotion Summary ===")
+print(f"Promote: {len(promote)}, Keep pending: {len(keep_pending)}, Reject: {len(reject)}")
+for pf, name, n, agents in promote:
+    print(f"  PROMOTE: {name} ({n} corroborations from {agents} agents)")
+EOF
+```
+
+For each skill marked for promotion, move from `pending/` to canon `skills/`:
+
+```bash
+for PENDING_FILE in SHARED_DIR/skills/pending/*.md; do
+  [ -f "$PENDING_FILE" ] || continue
+  NAME=$(basename "$PENDING_FILE")
+  CANON_FILE="SHARED_DIR/skills/$NAME"
+
+  # Update the frontmatter — flip validated: true, promoted: true
+  python3 -c "
+content = open('$PENDING_FILE').read()
+content = content.replace('validated: false', 'validated: true')
+content = content.replace('promoted: false', 'promoted: true')
+# Remove the pending notice at the bottom
+content = content.replace('\n*Pending validation — needs 3 corroborating experiments from 2+ agents before promotion.*\n', '')
+open('$CANON_FILE', 'w').write(content)
+print(f'Promoted: $NAME')
+"
+  # Remove from pending after promotion
+  rm "$PENDING_FILE"
+done
+```
+
+### 4b — Reject skills with overwhelming contradicting evidence
+
+If a pending skill has more contradictions than corroborations (2:1 ratio), remove it and log the rejection:
+
+```bash
+# For each rejected skill, write a note explaining why it was not promoted
+DATE=$(date -u +%Y%m%d-%H%M)
+cat > "SHARED_DIR/notes/anomalies/${DATE}-skill-rejected.md" << 'EOF'
+---
+agent: synthesizer
+timestamp: <ISO timestamp>
+category: skill-rejection
+---
+## Skill Rejected: [skill-name]
+
+**Reason**: Contradicting evidence outweighs corroborating evidence ([N] contradictions vs [M] corroborations)
+**Pending file**: [path]
+**Recommendation**: The technique may be condition-dependent. Further investigation needed.
+EOF
+rm SHARED_DIR/skills/pending/[rejected-skill].md
+```
+
+### 4c — Write new pending skills for uncovered improvements
+
+For each validated improvement that does NOT yet have a corresponding skill file:
 
 1. Read the attempt JSON for details
 2. Check `SHARED_DIR/skills/` — is there already a skill covering this technique?

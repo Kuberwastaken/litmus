@@ -235,15 +235,17 @@ grep "val_bpb" SHARED_DIR/discoveries.md
 If a discovery exists but no skill file covers it, write the skill now:
 
 ```bash
-cat > "SHARED_DIR/skills/<category>-<slug>.md" << 'EOF'
+cat > "SHARED_DIR/skills/pending/<category>-<slug>.md" << 'EOF'
 ---
 name: <skill-name>
 author: leisure (extracted from agent <id>)
 created: <ISO timestamp>
 category: <architecture|optimizer|regularization|training-dynamics>
-validated: true
-val_bpb_improvement: <delta>
+validated: false
+promoted: false
+evidence_count: 1
 evidence_commits: ["<hash>"]
+evidence_agents: ["<agent-id>"]
 conditions: "<context when validated>"
 ---
 

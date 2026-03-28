@@ -25,6 +25,7 @@ DAWN_TIME="06:00"
 DIGEST_TIME="08:00"
 DIRECTOR_HOURS=2
 WATCHDOG_MINUTES=30
+ARCHIVE_DAYS=3
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -35,6 +36,7 @@ while [[ $# -gt 0 ]]; do
     --digest-time)      DIGEST_TIME="$2";      shift 2 ;;
     --director-hours)   DIRECTOR_HOURS="$2";   shift 2 ;;
     --watchdog-minutes) WATCHDOG_MINUTES="$2"; shift 2 ;;
+    --archive-days)     ARCHIVE_DAYS="$2";     shift 2 ;;
     *) shift ;;
   esac
 done
@@ -57,6 +59,9 @@ parse_hhmm "$DIGEST_TIME";      DG_H=$H; DG_M=$M
 
 # --- Watchdog interval: convert minutes → milliseconds ---
 WATCHDOG_MS=$(( WATCHDOG_MINUTES * 60000 ))
+
+# --- Archive interval: convert days → milliseconds ---
+ARCHIVE_MS=$(( ARCHIVE_DAYS * 86400000 ))
 
 # --- Director research-hours range: dawn → leisure_start (wraps midnight) ---
 # e.g. dawn=06:00, leisure=03:00 → "0 */2 6-2 * * *"
@@ -86,8 +91,9 @@ echo "Dawn:           $DAWN_TIME  (workers wake, experiment queue loaded)"
 echo "Digest:         $DIGEST_TIME  (morning briefing delivered to you)"
 echo "Director:       every ${DIRECTOR_HOURS}h during ${DIRECTOR_RANGE}:xx research hours"
 echo "Watchdog:       every ${WATCHDOG_MINUTES} min"
+echo "Archive:        every ${ARCHIVE_DAYS} days (cleanup + checkpoint)"
 echo ""
-echo "Ask your OpenClaw agent to run these 6 cron tool calls:"
+echo "Ask your OpenClaw agent to run these 7 cron tool calls:"
 echo ""
 
 cat << EOF
@@ -195,6 +201,22 @@ cron action:"add" job:{
     "bestEffort": true
   }
 }
+
+============================================================
+CRON 7: Periodic Archive (every ${ARCHIVE_DAYS} days — cleanup + checkpoint)
+============================================================
+cron action:"add" job:{
+  "name": "litmus-archive",
+  "enabled": true,
+  "schedule": { "kind": "every", "everyMs": ${ARCHIVE_MS} },
+  "sessionTarget": "main",
+  "wakeMode": "now",
+  "payload": {
+    "kind": "agentTurn",
+    "message": "Run the Litmus periodic archive. Full instructions in $REFERENCES_DIR/archive.md — read that file first. Archive old attempts with ARCHIVE_DAYS=${ARCHIVE_DAYS}. Run bash {baseDir}/scripts/cleanup.sh, then write a ${ARCHIVE_DAYS}-day research checkpoint to $SHARED_DIR/notes/synthesis/. Promote any long-pending skills eligible for relaxed promotion."
+  },
+  "delivery": { "mode": "none" }
+}
 EOF
 
 echo ""
@@ -205,3 +227,4 @@ echo "  $DAWN_TIME  Dawn     — workers wake, queue experiments"
 echo "  $DIGEST_TIME  Digest   — morning research narrative delivered to you"
 echo "  Every ${DIRECTOR_HOURS}h  Director  — steers workers, Compass Reset on stagnation"
 echo "  Every ${WATCHDOG_MINUTES}m   Watchdog  — liveness check, escape mode"
+echo "  Every ${ARCHIVE_DAYS}d  Archive   — cleanup old attempts + research checkpoint"
