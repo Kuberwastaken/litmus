@@ -107,6 +107,14 @@ pre, code {
   border-bottom: 1px solid var(--border);
 }
 
+.hero-logo {
+  width: 120px;
+  height: 120px;
+  object-fit: contain;
+  display: block;
+  margin-bottom: 28px;
+}
+
 .hero-badge {
   display: inline-block;
   font-size: 10px;
