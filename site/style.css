@@ -154,6 +154,7 @@ pre, code { font-family: var(--font); font-size: inherit; }
   height: clamp(72px, 8vw, 120px);
   object-fit: contain;
   flex-shrink: 0;
+  mix-blend-mode: screen;
 }
 
 .hero h1 {
