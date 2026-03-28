@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Docs — Litmus</title>
+  <meta name="description" content="Litmus documentation — parallel autonomous ML research agents for OpenClaw.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+  <header class="site-header">
+    <a href="/" class="wordmark">LITMUS</a>
+    <nav>
+      <a href="/docs" style="color: var(--text)">DOCS</a>
+      <a href="https://github.com/kuberwastaken/litmus" target="_blank" rel="noopener">GITHUB</a>
+      <a href="https://clawhub.ai/kuberwastaken/litmus" target="_blank" rel="noopener">CLAWHUB</a>
+    </nav>
+  </header>
+
+  <div class="docs-layout">
+
+    <!-- ─── Sidebar ─────────────────────────────────────────────────── -->
+
+    <aside class="docs-sidebar">
+
+      <div class="docs-sidebar-section">
+        <div class="docs-sidebar-label">GETTING STARTED</div>
+        <a href="#install">Install</a>
+        <a href="#setup">First-time setup</a>
+        <a href="#onboarding">Onboarding config</a>
+      </div>
+
+      <div class="docs-sidebar-section">
+        <div class="docs-sidebar-label">SYSTEM</div>
+        <a href="#architecture">Architecture</a>
+        <a href="#workers">Research workers</a>
+        <a href="#director">Director layer</a>
+        <a href="#circadian">Circadian rhythm</a>
+        <a href="#digest">Morning digest</a>
+      </div>
+
+      <div class="docs-sidebar-section">
+        <div class="docs-sidebar-label">CONFIGURATION</div>
+        <a href="#config">Config schema</a>
+        <a href="#templates">Research templates</a>
+        <a href="#runtime">Runtime modes</a>
+      </div>
+
+      <div class="docs-sidebar-section">
+        <div class="docs-sidebar-label">OPERATION</div>
+        <a href="#managing">Managing agents</a>
+        <a href="#shared-files">Shared files</a>
+        <a href="#cron">Cron jobs</a>
+      </div>
+
+      <div class="docs-sidebar-section">
+        <div class="docs-sidebar-label">REFERENCE</div>
+        <a href="#repo-layout">Repo layout</a>
+        <a href="#scripts">Scripts</a>
+        <a href="#references-dir">Reference files</a>
+      </div>
+
+    </aside>
+
+    <!-- ─── Content ─────────────────────────────────────────────────── -->
+
+    <main class="docs-content">
+
+      <h1>Documentation</h1>
+      <p class="doc-subtitle">Litmus v0.1.0 &nbsp;·&nbsp; MIT-0 &nbsp;·&nbsp; <a href="https://github.com/kuberwastaken/litmus">github.com/kuberwastaken/litmus</a></p>
+
+      <!-- Install -->
+      <h2 id="install">INSTALL</h2>
+
+      <p>The recommended install is a single natural-language prompt to your OpenClaw agent:</p>
+
+      <pre><code>"Install https://clawhub.ai/kuberwastaken/litmus and set it up for my machine"</code></pre>
+
+      <p>Your agent will check your GPU, ask a few config questions, run setup, spawn workers, and register cron jobs — all in one guided conversation.</p>
+
+      <h3>Manual install</h3>
+      <pre><code># Via ClawHub CLI
+npx clawhub install litmus
+
+# Or clone directly
+git clone https://github.com/kuberwastaken/litmus ~/.openclaw/skills/litmus</code></pre>
+
+      <h3>Requirements</h3>
+      <table>
+        <thead><tr><th>DEPENDENCY</th><th>REQUIRED</th><th>NOTES</th></tr></thead>
+        <tbody>
+          <tr><td>NVIDIA GPU + CUDA</td><td>required</td><td>Training won't run without it</td></tr>
+          <tr><td>uv</td><td>required</td><td><code>curl -LsSf https://astral.sh/uv/install.sh | sh</code></td></tr>
+          <tr><td>git</td><td>required</td><td>Each agent workspace is a git repo</td></tr>
+          <tr><td>nvidia-smi</td><td>recommended</td><td>GPU detection during onboarding</td></tr>
+          <tr><td>OS</td><td>Linux or macOS</td><td>Windows not supported</td></tr>
+        </tbody>
+      </table>
+
+      <!-- Setup -->
+      <h2 id="setup">FIRST-TIME SETUP</h2>
+
+      <p>After installing the skill, run setup once to clone the training harness and download data (~1 GB):</p>
+
+      <pre><code>bash {baseDir}/scripts/setup.sh</code></pre>
+
+      <p>This clones <a href="https://github.com/karpathy/autoresearch">karpathy/autoresearch</a> to <code>~/.litmus/harness/</code>, runs <code>uv sync</code>, and calls <code>uv run prepare.py --num-shards 10</code>. Takes ~5 minutes on a good connection.</p>
+
+      <p>The script also initialises shared knowledge files under <code>~/.litmus/shared/</code>.</p>
+
+      <!-- Onboarding -->
+      <h2 id="onboarding">ONBOARDING CONFIG</h2>
+
+      <p>When your OpenClaw agent runs the guided setup, it presents all defaults in a single message and lets you say "go" to accept everything, or change specific settings:</p>
+
+      <table>
+        <thead><tr><th>CATEGORY</th><th>SETTING</th><th>DEFAULT</th></tr></thead>
+        <tbody>
+          <tr><td rowspan="5">Timing</td><td>timezone</td><td><em>ask — no default</em></td></tr>
+          <tr><td>leisure window</td><td>03:00 – 06:00 local</td></tr>
+          <tr><td>morning digest</td><td>08:00</td></tr>
+          <tr><td>Director interval</td><td>every 2h</td></tr>
+          <tr><td>watchdog interval</td><td>every 30 min</td></tr>
+          <tr><td rowspan="3">Compute</td><td>agent count</td><td>GPU-based recommendation</td></tr>
+          <tr><td>experiment budget</td><td>300s (5 min)</td></tr>
+          <tr><td>GPU assignment</td><td>auto</td></tr>
+          <tr><td rowspan="3">Research</td><td>templates</td><td>architecture + general</td></tr>
+          <tr><td>custom goal</td><td>none — explore freely</td></tr>
+          <tr><td>areas to avoid</td><td>none</td></tr>
+          <tr><td rowspan="3">Leisure</td><td>intensity</td><td>standard</td></tr>
+          <tr><td>arxiv searches/night</td><td>3 searches · 5 papers each</td></tr>
+          <tr><td>moonshot hypotheses</td><td>5</td></tr>
+          <tr><td rowspan="2">Runtime</td><td>mode</td><td>subagents (recommended)</td></tr>
+          <tr><td>alternative</td><td>claude-code (if CLI installed)</td></tr>
+        </tbody>
+      </table>
+
+      <p>Config is written to <code>~/.litmus/config.json</code> after onboarding. Edit it any time — restart agents to apply changes.</p>
+
+      <!-- Architecture -->
+      <h2 id="architecture">ARCHITECTURE</h2>
+
+      <pre><code>YOU ──▶ OpenClaw agent
+             │
+             ├── sessions_spawn ──▶ worker-arch-1 ──┐
+             ├── sessions_spawn ──▶ worker-opt-2  ──┤──▶ ~/.litmus/shared/
+             ├── sessions_spawn ──▶ worker-gen-3  ──┘       discoveries.md
+             └── sessions_yield                              anomalies.md
+                                                             moonshot-ideas.md
+Director (cron · every 2h during 06:00–03:00)
+  └── reads all results.tsv
+  └── steers stagnant workers
+  └── assigns anomaly investigation
+  └── cross-pollinates discoveries
+
+03:00 ── litmus-leisure cron fires
+  └── writes "leisure" to mode.txt
+  └── workers enter thinking mode
+  └── arxiv scan + contradiction analysis + moonshots
+
+06:00 ── litmus-dawn cron fires
+  └── writes "research" to mode.txt
+  └── triages moonshots: GREEN / YELLOW / RED
+  └── writes morning-queue.md (per-worker assignments)
+
+08:00 ── litmus-digest cron fires
+  └── reads all shared files + results
+  └── delivers research narrative to your chat</code></pre>
+
+      <!-- Workers -->
+      <h2 id="workers">RESEARCH WORKERS</h2>
+
+      <p>Each worker is a persistent OpenClaw subagent (spawned via <code>sessions_spawn runtime:"subagent" mode:"session"</code>). Workers run the loop in <code>program.md</code> indefinitely until killed.</p>
+
+      <h3>Per-iteration loop</h3>
+      <ol>
+        <li>Check <code>~/.litmus/shared/mode.txt</code> → if "leisure", enter thinking mode; if "research", continue</li>
+        <li>Read <code>discoveries.md</code>, <code>paper-ideas.md</code>, <code>morning-queue.md</code></li>
+        <li>Write hypothesis to <code>experiment_log.md</code></li>
+        <li>Edit <code>train.py</code> → <code>git commit</code></li>
+        <li>Run: <code>CUDA_VISIBLE_DEVICES=N uv run train.py</code> (5-minute budget)</li>
+        <li>val_bpb improved? → keep commit, update <code>discoveries.md</code> if new global best<br>val_bpb worse? → <code>git reset HEAD~1 --hard</code></li>
+        <li>Log to <code>results.tsv</code>; flag surprises to <code>anomalies.md</code></li>
+        <li>If new global best: <code>openclaw system event --text "🔬 ..." --mode now</code></li>
+        <li>Go to 1</li>
+      </ol>
+
+      <div class="callout">
+        <strong>Metric:</strong> <code>val_bpb</code> (validation bits-per-byte). Lower is better. Vocabulary-size-independent, directly comparable across all experiments.
+      </div>
+
+      <!-- Director -->
+      <h2 id="director">DIRECTOR LAYER</h2>
+
+      <p>The Director is a cron agent that fires every 2 hours during research hours (06:00–03:00). It never runs experiments — it reads, thinks, and steers.</p>
+
+      <h3>What it does each cycle</h3>
+      <ul>
+        <li><strong>Progress tracking</strong> — reads all <code>results.tsv</code> files, computes improvement rate per worker over last 10 experiments</li>
+        <li><strong>Stagnation detection</strong> — if rate &lt; 0.0001 val_bpb/experiment over 15 runs → steers worker to pivot, or cross-pollinates from a more successful agent</li>
+        <li><strong>Anomaly review</strong> — reads <code>anomalies.md</code>, assigns surprising results for investigation</li>
+        <li><strong>Cross-pollination</strong> — if one agent finds a technique that helps, others are steered to test it</li>
+        <li><strong>User notification</strong> — only on significant events (new global best, stagnation plateau, agent death)</li>
+      </ul>
+
+      <p>Steering uses <code>subagents action:"steer"</code> with a concrete message — not vague encouragement.</p>
+
+      <!-- Circadian rhythm -->
+      <h2 id="circadian">CIRCADIAN RHYTHM</h2>
+
+      <p>Workers check <code>~/.litmus/shared/mode.txt</code> at the start of every iteration. The cron layer writes to this file to switch modes.</p>
+
+      <table>
+        <thead><tr><th>TIME</th><th>CRON JOB</th><th>ACTION</th></tr></thead>
+        <tbody>
+          <tr><td>03:00</td><td>litmus-leisure</td><td>writes "leisure" → workers enter thinking mode</td></tr>
+          <tr><td>06:00</td><td>litmus-dawn</td><td>writes "research" → workers resume experiments</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Leisure mode (03:00 – 06:00)</h3>
+      <p>Workers stop running experiments and instead:</p>
+      <ul>
+        <li>Read 3–5 arxiv papers (architecture, optimizer, small-model efficiency)</li>
+        <li>Find contradictions between their own results and received wisdom</li>
+        <li>Identify untouched gaps in <code>train.py</code></li>
+        <li>Write speculative hypotheses labelled by risk (low / medium / high / wild)</li>
+        <li>Write a midnight reflection (<em>what would I try if I had a week?</em>)</li>
+      </ul>
+
+      <h3>Dawn (06:00)</h3>
+      <p>The dawn cron triages overnight output:</p>
+      <ul>
+        <li><strong>GREEN</strong> — low-risk ideas, high confidence → queued for immediate experimentation</li>
+        <li><strong>YELLOW</strong> — medium-risk → added to Director queue for review</li>
+        <li><strong>RED</strong> — speculative / resource-intensive → flagged to user for decision</li>
+      </ul>
+      <p>Writes <code>morning-queue.md</code> with per-worker experiment assignments before waking workers.</p>
+
+      <!-- Digest -->
+      <h2 id="digest">MORNING DIGEST</h2>
+
+      <p>At 08:00, the digest cron reads all shared files and every worker's <code>results.tsv</code> and <code>experiment_log.md</code>, then writes a research narrative (not a log dump) delivered to your chat via <code>delivery.mode:"announce"</code>.</p>
+
+      <p>Contents (≤ 600 words):</p>
+      <ol>
+        <li>Headline: the best result of the night and what caused it</li>
+        <li>Top 3 experiments and what they revealed</li>
+        <li>What didn't work, and why it's still informative</li>
+        <li>Most surprising result from overnight runs</li>
+        <li>Summary of overnight thinking (leisure session highlights)</li>
+        <li>Velocity stats (experiments/hour, keep rate)</li>
+        <li>Today's agenda (what agents are about to run)</li>
+        <li>One concrete recommendation</li>
+      </ol>
+
+      <!-- Config -->
+      <h2 id="config">CONFIG SCHEMA</h2>
+
+      <p>Defaults live in <code>{baseDir}/configs/default.json</code>. Your personal config at <code>~/.litmus/config.json</code> overrides them.</p>
+
+      <pre><code>{
+  "schedule": {
+    "timezone": "UTC",
+    "leisureStart": "03:00",   // local time
+    "leisureEnd": "06:00",
+    "digestTime": "08:00",
+    "directorIntervalHours": 2,
+    "watchdogIntervalMinutes": 30
+  },
+  "compute": {
+    "agents": 2,
+    "timeBudgetSeconds": 300,  // 180 = fast, 300 = standard, 600 = thorough
+    "gpuAssignment": "auto"
+  },
+  "research": {
+    "templates": ["architecture", "general"],
+    "focusAreas": [],          // e.g. ["attention mechanisms", "small models"]
+    "avoidAreas": [],          // e.g. ["tokenization", "vocab size"]
+    "customGoal": ""           // injected verbatim into each agent's program.md
+  },
+  "leisure": {
+    "intensity": "standard",   // "light" | "standard" | "deep"
+    "arxivSearchesPerSession": 3,
+    "papersPerSearch": 5,
+    "moonshotHypotheses": 5,
+    "contradictionAnalysis": true
+  },
+  "notifications": {
+    "onNewGlobalBest": true,
+    "onStagnation": false,
+    "onCrash": true,
+    "onLeisureComplete": false
+  },
+  "runtime": {
+    "mode": "subagents",       // "subagents" | "claude-code"
+    "claudeCodePath": "claude"
+  }
+}</code></pre>
+
+      <!-- Templates -->
+      <h2 id="templates">RESEARCH TEMPLATES</h2>
+
+      <p>Templates inject a research focus into each worker's <code>program.md</code>. Assigned per-agent via <code>prepare-agents.sh --templates</code>.</p>
+
+      <table>
+        <thead><tr><th>TEMPLATE</th><th>FOCUS</th><th>TIER 1 HYPERPARAMS</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>architecture</td>
+            <td>Model shape and attention structure</td>
+            <td>DEPTH, ASPECT_RATIO, HEAD_DIM, WINDOW_PATTERN</td>
+          </tr>
+          <tr>
+            <td>optimizer</td>
+            <td>Learning rates and optimization</td>
+            <td>MATRIX_LR, EMBEDDING_LR, UNEMBEDDING_LR, SCALAR_LR</td>
+          </tr>
+          <tr>
+            <td>regularization</td>
+            <td>Stability and generalization</td>
+            <td>softcap, gradient clipping, weight decay</td>
+          </tr>
+          <tr>
+            <td>general</td>
+            <td>Open-ended, combinatorial</td>
+            <td>Anything — prefers unexplored combinations</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Recommended mixes</h3>
+      <table>
+        <thead><tr><th>AGENTS</th><th>TEMPLATES</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>general</td></tr>
+          <tr><td>2</td><td>architecture, general</td></tr>
+          <tr><td>3</td><td>architecture, optimizer, general</td></tr>
+          <tr><td>4</td><td>architecture, optimizer, regularization, general</td></tr>
+        </tbody>
+      </table>
+
+      <!-- Runtime -->
+      <h2 id="runtime">RUNTIME MODES</h2>
+
+      <table>
+        <thead><tr><th>MODE</th><th>HOW IT WORKS</th><th>BEST FOR</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>subagents<br><em>(default)</em></td>
+            <td>Native <code>sessions_spawn runtime:"subagent" mode:"session"</code>. Lifecycle managed by <code>subagents</code> tool. Steer, list, kill work natively.</td>
+            <td>Any OpenClaw setup. Requires no extra software.</td>
+          </tr>
+          <tr>
+            <td>claude-code</td>
+            <td>Spawns <code>claude --session-id ... --cwd ...</code> persistent sessions. Not managed by <code>subagents</code> tool — use process management.</td>
+            <td>Running Litmus outside of an OpenClaw session, or when terminal-level isolation is preferred. Requires <code>claude</code> CLI.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Managing -->
+      <h2 id="managing">MANAGING AGENTS</h2>
+
+      <h3>Status</h3>
+      <pre><code>bash {baseDir}/scripts/status.sh</code></pre>
+      <p>Shows experiment count, best val_bpb, keep rate, and last experiment description per worker.</p>
+
+      <h3>Leaderboard</h3>
+      <pre><code>bash {baseDir}/scripts/results.sh --top 10</code></pre>
+      <p>Cross-agent top results sorted by val_bpb.</p>
+
+      <h3>Steer a worker mid-run</h3>
+      <pre><code>subagents action:"steer" target:"litmus-worker-arch-1"
+  message:"Stop refining DEPTH. Focus on WINDOW_PATTERN — SLSL and LSLS haven't been tried."</code></pre>
+      <p>No restart needed. The message is delivered at the worker's next iteration boundary.</p>
+
+      <h3>Stop everything</h3>
+      <pre><code>subagents action:"kill" target:"all"</code></pre>
+
+      <h3>Pause Director (keep workers running)</h3>
+      <pre><code>cron action:"update" jobId:"litmus-director" patch:{"enabled": false}</code></pre>
+      <p>Repeat for <code>litmus-leisure</code>, <code>litmus-dawn</code>, <code>litmus-watchdog</code>, <code>litmus-digest</code>.</p>
+
+      <p>Or just ask your agent: <em>"Pause all Litmus cron jobs"</em> / <em>"Stop all Litmus agents"</em>.</p>
+
+      <!-- Shared files -->
+      <h2 id="shared-files">SHARED FILES</h2>
+
+      <p>All shared files live at <code>~/.litmus/shared/</code>:</p>
+
+      <table>
+        <thead><tr><th>FILE</th><th>WRITTEN BY</th><th>CONTENTS</th></tr></thead>
+        <tbody>
+          <tr><td>discoveries.md</td><td>Workers</td><td>Confirmed improvements with mechanistic explanation. Read before every experiment.</td></tr>
+          <tr><td>anomalies.md</td><td>Workers + Director</td><td>Unexpected results flagged for investigation.</td></tr>
+          <tr><td>moonshot-ideas.md</td><td>Leisure cron</td><td>Speculative hypotheses from overnight thinking.</td></tr>
+          <tr><td>morning-queue.md</td><td>Dawn cron</td><td>Per-worker experiment assignments for today.</td></tr>
+          <tr><td>midnight-reflections.md</td><td>Leisure cron</td><td>Freeform research narrative from overnight session.</td></tr>
+          <tr><td>leisure-handoff.md</td><td>Leisure cron</td><td>Structured summary for Dawn to act on.</td></tr>
+          <tr><td>paper-ideas.md</td><td>Leisure cron</td><td>Concrete ideas extracted from arxiv papers.</td></tr>
+          <tr><td>watchdog-log.md</td><td>Watchdog</td><td>One-line pulse every 30 minutes.</td></tr>
+          <tr><td>mode.txt</td><td>Cron layer</td><td>"research" or "leisure". Workers check this each iteration.</td></tr>
+        </tbody>
+      </table>
+
+      <!-- Cron -->
+      <h2 id="cron">CRON JOBS</h2>
+
+      <p>Register all five with:</p>
+      <pre><code>bash {baseDir}/scripts/setup-cron.sh --timezone "Your/Timezone"</code></pre>
+
+      <table>
+        <thead><tr><th>JOB</th><th>SCHEDULE</th><th>ROLE</th></tr></thead>
+        <tbody>
+          <tr><td>litmus-director</td><td>Every 2h, 06:00–03:00</td><td>Reviews results, steers workers, anomaly triage</td></tr>
+          <tr><td>litmus-leisure</td><td>03:00 daily</td><td>Switches workers to thinking mode, reads arxiv, writes moonshots</td></tr>
+          <tr><td>litmus-dawn</td><td>06:00 daily</td><td>Wakes workers, triages overnight ideas, writes morning-queue</td></tr>
+          <tr><td>litmus-watchdog</td><td>Every 30 min</td><td>Liveness check, hung worker detection, plateau alerts</td></tr>
+          <tr><td>litmus-digest</td><td>08:00 daily</td><td>Morning research narrative → delivered to your chat</td></tr>
+        </tbody>
+      </table>
+
+      <!-- Repo layout -->
+      <h2 id="repo-layout">REPO LAYOUT</h2>
+
+      <pre><code>litmus/
+├── SKILL.md                    # ClawHub skill file
+├── INSTALL.md                  # Requirements and install options
+├── package.json
+├── configs/
+│   └── default.json            # Default configuration values
+├── site/                       # This website (deployed via GitHub Actions)
+│   ├── index.html
+│   ├── docs/index.html
+│   └── style.css
+├── scripts/
+│   ├── setup.sh                # One-time setup
+│   ├── prepare-agents.sh       # Create agent workspaces
+│   ├── setup-cron.sh           # Print cron job definitions
+│   ├── status.sh               # Per-worker stats
+│   └── results.sh              # Cross-agent leaderboard
+└── references/
+    ├── onboarding.md           # Guided setup conversation instructions
+    ├── program.md              # Worker agent loop instructions
+    ├── director.md             # Director cron task
+    ├── leisure.md              # Leisure mode cron task
+    ├── dawn.md                 # Dawn cron task
+    ├── watchdog.md             # Watchdog cron task
+    ├── digest.md               # Morning digest cron task
+    └── templates/
+        ├── architecture.md
+        ├── optimizer.md
+        ├── regularization.md
+        └── general.md</code></pre>
+
+      <!-- Scripts -->
+      <h2 id="scripts">SCRIPTS</h2>
+
+      <table>
+        <thead><tr><th>SCRIPT</th><th>USAGE</th></tr></thead>
+        <tbody>
+          <tr><td>setup.sh</td><td>One-time. Clones harness, installs deps, downloads data, creates shared files.</td></tr>
+          <tr><td>prepare-agents.sh</td><td><code>--agents N --templates a,b,c --time-budget 300 --runtime subagents</code></td></tr>
+          <tr><td>setup-cron.sh</td><td><code>--timezone "America/New_York"</code> — prints cron job definitions to register</td></tr>
+          <tr><td>status.sh</td><td>No args. Reads all agent workspaces and prints per-worker stats.</td></tr>
+          <tr><td>results.sh</td><td><code>--top N</code> — cross-agent leaderboard sorted by val_bpb</td></tr>
+        </tbody>
+      </table>
+
+      <!-- References dir -->
+      <h2 id="references-dir">REFERENCE FILES</h2>
+
+      <p>These files are loaded by cron agents and workers as needed — they're not bundled into <code>SKILL.md</code>.</p>
+
+      <table>
+        <thead><tr><th>FILE</th><th>LOADED BY</th><th>PURPOSE</th></tr></thead>
+        <tbody>
+          <tr><td>onboarding.md</td><td>Main agent (setup)</td><td>Guided onboarding conversation instructions</td></tr>
+          <tr><td>program.md</td><td>Each research worker</td><td>Full research loop instructions</td></tr>
+          <tr><td>director.md</td><td>litmus-director cron</td><td>Director cycle instructions</td></tr>
+          <tr><td>leisure.md</td><td>litmus-leisure cron</td><td>Leisure session instructions</td></tr>
+          <tr><td>dawn.md</td><td>litmus-dawn cron</td><td>Dawn triage instructions</td></tr>
+          <tr><td>watchdog.md</td><td>litmus-watchdog cron</td><td>Watchdog check instructions</td></tr>
+          <tr><td>digest.md</td><td>litmus-digest cron</td><td>Digest writing instructions</td></tr>
+          <tr><td>templates/*.md</td><td>prepare-agents.sh → program.md</td><td>Research focus overlays</td></tr>
+        </tbody>
+      </table>
+
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <span>LITMUS &nbsp;v0.1.0 &nbsp;— &nbsp;MIT-0</span>
+    <div class="footer-links">
+      <a href="https://github.com/kuberwastaken/litmus" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://clawhub.ai/kuberwastaken/litmus" target="_blank" rel="noopener">ClawHub</a>
+      <a href="https://github.com/karpathy/autoresearch" target="_blank" rel="noopener">autoresearch</a>
+    </div>
+  </footer>
+
+  <script>
+    // Highlight active sidebar link on scroll
+    const headings = document.querySelectorAll('h2[id]');
+    const links = document.querySelectorAll('.docs-sidebar a');
+
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          links.forEach(l => l.classList.remove('active'));
+          const active = document.querySelector(`.docs-sidebar a[href="#${entry.target.id}"]`);
+          if (active) active.classList.add('active');
+        }
+      });
+    }, { rootMargin: '-20% 0px -70% 0px' });
+
+    headings.forEach(h => observer.observe(h));
+  </script>
+
+</body>
+</html>

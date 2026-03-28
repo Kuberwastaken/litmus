@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Litmus — Parallel Autonomous ML Research</title>
+  <meta name="description" content="Run a Parallel Autonomous ML Research Organization on your OpenClaw instance.">
+  <meta property="og:title" content="Litmus">
+  <meta property="og:description" content="Run a Parallel Autonomous ML Research Organization on your OpenClaw instance.">
+  <meta property="og:url" content="https://litmus.kuber.studio">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="site-header">
+    <a href="/" class="wordmark">LITMUS</a>
+    <nav>
+      <a href="/docs">DOCS</a>
+      <a href="https://github.com/kuberwastaken/litmus" target="_blank" rel="noopener">GITHUB</a>
+      <a href="https://clawhub.ai/kuberwastaken/litmus" target="_blank" rel="noopener">CLAWHUB</a>
+    </nav>
+  </header>
+
+  <!-- ─── Hero ─────────────────────────────────────────────────────── -->
+
+  <section class="hero">
+    <div class="hero-badge">v0.1.0 &nbsp;·&nbsp; MIT-0 &nbsp;·&nbsp; OpenClaw skill</div>
+    <h1>LITMUS</h1>
+    <p class="tagline">
+      Run a Parallel Autonomous ML Research Organization<br>
+      on your OpenClaw instance.
+    </p>
+    <div class="install-block">
+      <span class="install-label">INSTALL</span>
+      <div class="install-body">
+        <p>ASK YOUR OPENCLAW AGENT</p>
+        <code>"Install https://clawhub.ai/kuberwastaken/litmus and set it up for my machine"</code>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── Architecture ─────────────────────────────────────────────── -->
+
+  <section class="arch-section">
+    <div class="section-label">ARCHITECTURE</div>
+    <pre class="arch-pre">
+  <span class="hl">YOU</span> ──▶ OpenClaw agent
+                │
+                ├── sessions_spawn ──▶ <span class="hl">worker-arch-1</span> ──┐
+                ├── sessions_spawn ──▶ <span class="hl">worker-opt-2</span>  ──┤──▶ <span class="acc">~/.litmus/shared/</span>
+                ├── sessions_spawn ──▶ <span class="hl">worker-gen-3</span>  ──┘       discoveries.md
+                └── sessions_yield                              anomalies.md
+                                                                moonshot-ideas.md
+  <span class="acc">Director</span> (cron · every 2h) ──▶ steer · cross-pollinate · anomaly triage
+
+  <span class="acc">03:00</span> ── leisure ── arxiv scan · contradiction analysis · moonshot hypotheses
+  <span class="acc">06:00</span> ── dawn    ── triage ideas · write morning-queue · wake workers
+  <span class="acc">08:00</span> ── digest ────────────────────────────────────────▶ YOUR TELEGRAM
+    </pre>
+  </section>
+
+  <!-- ─── Features ──────────────────────────────────────────────────── -->
+
+  <section class="features-section">
+    <div class="section-label">WHAT IT DOES</div>
+    <div class="feature-grid">
+
+      <div class="feature">
+        <span class="feature-num">01</span>
+        <h3>PARALLEL WORKERS</h3>
+        <p>2–8 native OpenClaw subagents, each on its own GPU workspace. Modifies train.py, runs a 5-minute experiment, keeps improvements, reverts failures. Loops forever.</p>
+      </div>
+
+      <div class="feature">
+        <span class="feature-num">02</span>
+        <h3>DIRECTOR LAYER</h3>
+        <p>A cron agent fires every 2 hours. Reads all results.tsv files, computes improvement rates, detects stagnation, steers workers mid-run, cross-pollinates discoveries across agents.</p>
+      </div>
+
+      <div class="feature">
+        <span class="feature-num">03</span>
+        <h3>CIRCADIAN RHYTHM</h3>
+        <p>At 03:00, workers stop experimenting. They read arxiv, find contradictions in their own results, and write speculative hypotheses. At 06:00, the best ideas are queued as experiments.</p>
+      </div>
+
+      <div class="feature">
+        <span class="feature-num">04</span>
+        <h3>SHARED KNOWLEDGE</h3>
+        <p>Every agent reads discoveries.md before each experiment to avoid duplicate work and build on wins. Anomalies are flagged to a shared log and assigned for investigation by the Director.</p>
+      </div>
+
+      <div class="feature">
+        <span class="feature-num">05</span>
+        <h3>MORNING DIGEST</h3>
+        <p>At 08:00, a research narrative arrives in your Telegram. Headline result, top 3 experiments, what failed, most surprising finding, overnight thinking summary, today's agenda. 600 words.</p>
+      </div>
+
+      <div class="feature">
+        <span class="feature-num">06</span>
+        <h3>NATIVE OPENCLAW</h3>
+        <p>sessions_spawn. subagents steer/kill. Cron. Announce delivery. No external CLI processes, no PID files, no polling loops. Runs while you sleep. Reports when you wake.</p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ─── Comparison ────────────────────────────────────────────────── -->
+
+  <section class="compare-section">
+    <div class="section-label">VS AUTORESEARCH</div>
+    <table class="compare-table">
+      <thead>
+        <tr>
+          <th>CAPABILITY</th>
+          <th>karpathy/autoresearch</th>
+          <th>LITMUS</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Parallel agents</td>
+          <td>1</td>
+          <td>2 – 8</td>
+        </tr>
+        <tr>
+          <td>Cross-agent learning</td>
+          <td>—</td>
+          <td>shared knowledge base</td>
+        </tr>
+        <tr>
+          <td>Active direction</td>
+          <td>—</td>
+          <td>Director cron every 2h</td>
+        </tr>
+        <tr>
+          <td>Stagnation response</td>
+          <td>—</td>
+          <td>pivot · cross-pollinate · alert</td>
+        </tr>
+        <tr>
+          <td>Creative thinking</td>
+          <td>—</td>
+          <td>leisure mode 03:00 – 06:00</td>
+        </tr>
+        <tr>
+          <td>Paper-grounded ideas</td>
+          <td>—</td>
+          <td>arxiv scan → experiment queue</td>
+        </tr>
+        <tr>
+          <td>Anomaly investigation</td>
+          <td>—</td>
+          <td>flagged · assigned · tracked</td>
+        </tr>
+        <tr>
+          <td>Morning briefing</td>
+          <td>—</td>
+          <td>digest to your Telegram</td>
+        </tr>
+        <tr>
+          <td>Setup</td>
+          <td>Manual</td>
+          <td>Conversational — agent checks GPU, proposes config</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ─── Footer ───────────────────────────────────────────────────── -->
+
+  <footer class="site-footer">
+    <span>LITMUS &nbsp;v0.1.0 &nbsp;— &nbsp;MIT-0</span>
+    <div class="footer-links">
+      <a href="https://github.com/kuberwastaken/litmus" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://clawhub.ai/kuberwastaken/litmus" target="_blank" rel="noopener">ClawHub</a>
+      <a href="https://github.com/karpathy/autoresearch" target="_blank" rel="noopener">autoresearch</a>
+      <a href="https://github.com/openclaw/openclaw" target="_blank" rel="noopener">OpenClaw</a>
+    </div>
+  </footer>
+
+</body>
+</html>
