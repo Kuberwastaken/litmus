@@ -664,9 +664,11 @@ pre, code { font-family: var(--font); font-size: inherit; }
 
 .docs-layout {
   display: grid;
-  grid-template-columns: 216px 1fr;
+  grid-template-columns: 272px 1fr;
   min-height: calc(100vh - 44px);
 }
+
+/* ─── Sidebar ─────────────────────────────────────────────────────────── */
 
 .docs-sidebar {
   position: sticky;
@@ -674,29 +676,30 @@ pre, code { font-family: var(--font); font-size: inherit; }
   height: calc(100vh - 44px);
   overflow-y: auto;
   border-right: 1px solid var(--border);
-  padding: 40px 0;
+  padding: 52px 0;
   scrollbar-width: none;
 }
 
 .docs-sidebar::-webkit-scrollbar { display: none; }
 
-.docs-sidebar-section { margin-bottom: 28px; }
+.docs-sidebar-section { margin-bottom: 40px; }
 
 .docs-sidebar-label {
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.4em;
   color: var(--text-ghost);
-  padding: 0 24px;
-  margin-bottom: 6px;
+  padding: 0 32px;
+  margin-bottom: 10px;
 }
 
 .docs-sidebar a {
   display: block;
-  padding: 5px 24px;
-  font-size: 11px;
+  padding: 7px 32px;
+  font-size: 13px;
+  font-weight: 300;
   color: var(--text-dim);
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   transition: color 0.1s;
 }
 
@@ -705,87 +708,111 @@ pre, code { font-family: var(--font); font-size: inherit; }
 .docs-sidebar a.active {
   color: var(--text);
   border-left: 1px solid var(--text-mid);
-  padding-left: 23px;
+  padding-left: 31px;
 }
 
+/* ─── Content area ────────────────────────────────────────────────────── */
+
 .docs-content {
-  padding: 64px 72px;
-  max-width: 820px;
+  padding: 80px 96px;
+  max-width: 960px;
 }
 
 .docs-content h1 {
-  font-size: 26px;
+  font-size: clamp(32px, 3.5vw, 48px);
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   color: var(--text);
-  margin-bottom: 10px;
+  line-height: 1;
+  margin-bottom: 16px;
 }
 
 .docs-content .doc-subtitle {
-  font-size: 12px;
+  font-size: 14px;
+  font-weight: 300;
   color: var(--text-dim);
-  margin-bottom: 56px;
+  margin-bottom: 80px;
+  line-height: 1.6;
 }
 
 .docs-content .doc-subtitle a { color: var(--text-dim); }
 .docs-content .doc-subtitle a:hover { color: var(--text-mid); }
 
+/* Section break: large tracked label + full-width rule */
 .docs-content h2 {
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.4em;
+  letter-spacing: 0.45em;
   color: var(--text-dim);
-  margin-top: 64px;
-  margin-bottom: 24px;
-  padding-bottom: 12px;
+  margin-top: 96px;
+  margin-bottom: 36px;
+  padding-bottom: 16px;
   border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.docs-content h2::before {
+  content: '//';
+  color: var(--text-ghost);
+  letter-spacing: 0;
+  font-weight: 300;
+  flex-shrink: 0;
 }
 
 .docs-content h3 {
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.1em;
-  color: var(--text-mid);
-  margin-top: 32px;
-  margin-bottom: 12px;
+  letter-spacing: 0.08em;
+  color: var(--text);
+  margin-top: 48px;
+  margin-bottom: 18px;
 }
 
 .docs-content p {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 300;
   color: var(--text-mid);
-  line-height: 1.85;
-  margin-bottom: 16px;
+  line-height: 1.9;
+  margin-bottom: 20px;
 }
 
 .docs-content ul,
 .docs-content ol {
-  margin: 0 0 16px 0;
-  padding-left: 20px;
+  margin: 0 0 20px 0;
+  padding-left: 24px;
   color: var(--text-mid);
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 300;
-  line-height: 1.85;
+  line-height: 1.9;
 }
 
-.docs-content li { margin-bottom: 4px; }
+.docs-content li { margin-bottom: 6px; }
+
+.docs-content strong { color: var(--text); font-weight: 700; }
+
+.docs-content em { font-style: italic; color: var(--text-mid); }
+
+.docs-content a { color: var(--text-mid); border-bottom: 1px solid var(--border-mid); }
+.docs-content a:hover { color: var(--text); border-bottom-color: var(--text-dim); }
 
 .docs-content code {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border-mid);
-  padding: 1px 6px;
+  padding: 2px 8px;
 }
 
 .docs-content pre {
   background: var(--surface);
   border: 1px solid var(--border);
-  padding: 24px 28px;
-  margin: 20px 0;
+  padding: 32px 36px;
+  margin: 28px 0;
   overflow-x: auto;
-  font-size: 11px;
-  line-height: 1.65;
+  font-size: 13px;
+  line-height: 1.7;
   color: var(--text-mid);
 }
 
@@ -800,35 +827,36 @@ pre, code { font-family: var(--font); font-size: inherit; }
 .docs-content table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12px;
-  margin: 24px 0;
+  font-size: 14px;
+  margin: 28px 0;
 }
 
 .docs-content table th,
 .docs-content table td {
   text-align: left;
-  padding: 9px 16px;
+  padding: 13px 20px;
   border: 1px solid var(--border);
 }
 
 .docs-content table th {
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.3em;
   color: var(--text-dim);
   background: var(--surface);
 }
 
-.docs-content table td           { color: var(--text-mid); }
-.docs-content table td:first-child { color: var(--text); }
+.docs-content table td             { color: var(--text-mid); font-weight: 300; }
+.docs-content table td:first-child { color: var(--text); font-weight: 400; }
 
 .docs-content .callout {
   border-left: 1px solid var(--border-hi);
-  padding: 14px 22px;
+  padding: 20px 28px;
   background: var(--surface);
-  margin: 24px 0;
-  font-size: 12px;
+  margin: 32px 0;
+  font-size: 14px;
   color: var(--text-mid);
+  line-height: 1.75;
 }
 
 .docs-content .callout strong { color: var(--text); }
@@ -884,13 +912,14 @@ pre, code { font-family: var(--font); font-size: inherit; }
     height: auto;
     border-right: none;
     border-bottom: 1px solid var(--border);
-    padding: 24px 0;
+    padding: 28px 0;
     display: flex;
     flex-wrap: wrap;
     gap: 0;
   }
   .docs-sidebar-section { margin-bottom: 0; padding: 8px 0; }
-  .docs-content { padding: 40px 32px; }
+  .docs-content { padding: 56px 48px; }
+  .docs-content h2 { margin-top: 72px; }
 }
 
 @media (max-width: 640px) {
@@ -921,7 +950,8 @@ pre, code { font-family: var(--font); font-size: inherit; }
     padding: 20px 24px;
   }
 
-  .docs-content { padding: 32px 20px; }
+  .docs-content { padding: 40px 24px; }
+  .docs-content h2 { margin-top: 56px; }
   .docs-sidebar-section { display: block; }
 
   .cta-links { flex-direction: column; align-items: flex-start; gap: 24px; }
