@@ -102,14 +102,16 @@ bash {baseDir}/scripts/setup-cron.sh --timezone "Your/Timezone"
 
 Registers 6 cron jobs:
 
-| Cron | Schedule | Role |
+| Cron | Default schedule | Role |
 |---|---|---|
-| `litmus-director` | Every 2h, 06:00–03:00 | Reviews results, steers workers, Compass Reset on stagnation |
+| `litmus-director` | Every 2h during research hours | Reviews results, steers workers, Compass Reset on stagnation |
 | `litmus-leisure` | 03:00 daily | Switches workers to paper-reading / creative thinking mode |
 | `litmus-synthesizer` | 04:00 daily | Distills notes into skills library, writes research agenda |
 | `litmus-dawn` | 06:00 daily | Wakes workers, queues synthesizer's priority experiments |
 | `litmus-watchdog` | Every 30 min | Liveness check, escape mode on zero improvements |
 | `litmus-digest` | 08:00 daily | Morning research narrative delivered to your chat |
+
+All times are configurable during onboarding — the setup agent pitches defaults and asks what you'd like to change. Common presets: night owl (01:00/02:00/04:00/07:00), early bird (23:00/00:30/02:00/05:30), intensive (1h director). Pass custom times to `scripts/setup-cron.sh` with `--leisure-start`, `--synthesizer-time`, `--dawn-time`, `--digest-time`, `--director-hours`, `--watchdog-minutes`.
 
 ---
 

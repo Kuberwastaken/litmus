@@ -52,15 +52,23 @@ Template for the opening message:
 >
 > **Your system:** [GPU name] ([VRAM]) × [count] — [N] agents recommended
 >
-> **Timing**
-> - Timezone: *ask — no default*
-> - Leisure window (paper reading + thinking): **03:00–06:00** local time
-> - Morning digest delivered: **08:00**
-> - Director check-in: every **2 hours** during research hours
+> **Schedule** *(all times local — tell me your timezone first)*
+> ```
+> 03:00  Leisure      workers enter creative mode (papers, moonshots, gap analysis)
+> 04:00  Synthesizer  distills overnight notes into the skills library
+> 06:00  Dawn         workers wake, pick up experiment queue
+> 08:00  Digest       morning research narrative delivered to you
+> Every 2h  Director  steers workers, triggers pivots on stagnation
+> Every 30m Watchdog  liveness + escape mode if no progress
+> ```
+> These are the defaults — you can shift any of them. Common adjustments:
+> - Short nights (e.g. wake at 05:00): leisure 01:00 → synth 02:00 → dawn 03:00 → digest 06:00
+> - Want more thinking time: extend leisure window (e.g. 02:00–07:00, synth at 04:00)
+> - Want frequent steering: director every 1h instead of 2h
 >
 > **Agents & compute**
 > - Number of agents: **[GPU-based recommendation]**
-> - Experiment time budget: **5 min** per run (standard)
+> - Experiment time budget: **5 min** per run — quick check at 90s cuts dead ends early
 > - Runtime: **native subagents** (OpenClaw sessions_spawn) ← recommended
 >   *(Claude Code sessions also available — [available/not found on this machine])*
 >
@@ -88,13 +96,39 @@ Template for the opening message:
 
 #### Timing
 
-| Setting | Default | Options |
-|---|---|---|
-| Leisure start | 03:00 | Any local time — pick a quiet window when GPU is idle |
-| Leisure end | 06:00 | Must leave ≥ 1h for dawn session |
-| Digest delivery | 08:00 | Any time; earlier = shorter overnight window |
-| Director interval | 2h | 1h (more responsive), 4h (less overhead) |
-| Watchdog interval | 30 min | 15 min (faster alerts), 60 min (lighter) |
+The six scheduled events form a chain. Explain this chain if the user wants to shift times:
+
+```
+[research]──────────────────────[Leisure]──[Synth]──[Dawn]──────[Digest]
+              Director every Nh  03:00      04:00    06:00        08:00
+```
+
+Rules:
+- **Leisure start** can be anything — pick when the GPU would otherwise sit idle
+- **Synthesizer** must be ≥ 30 min after leisure start (workers need time to write notes first)
+- **Dawn** must be ≥ 30 min after synthesizer (workers need the skills library ready before resuming)
+- **Digest** can be any time after dawn — earlier means a shorter overnight window
+- **Director** covers the research window (dawn → leisure start); interval of 1h = more responsive, 4h = less overhead
+- **Watchdog** is independent — 15 min catches problems faster, 60 min is quieter
+
+| Setting | Default | Fast/intensive | Night-shift | Notes |
+|---|---|---|---|---|
+| Leisure start | 03:00 | 01:00 | 22:00 | When experiments stop, thinking begins |
+| Synthesizer | 04:00 | 02:00 | 23:30 | Must be inside leisure window |
+| Dawn | 06:00 | 03:30 | 01:00 | Ends leisure window |
+| Digest | 08:00 | 06:00 | 07:00 | When you want the report |
+| Director interval | 2h | 1h | 3h | Shorter = more steering overhead |
+| Watchdog interval | 30 min | 15 min | 60 min | Shorter = faster crash detection |
+
+If the user is non-technical, offer three preset schedules instead of individual settings:
+
+| Preset | Leisure | Synth | Dawn | Digest | Director |
+|---|---|---|---|---|---|
+| **Standard** (default) | 03:00 | 04:00 | 06:00 | 08:00 | 2h |
+| **Night owl** (stays up late) | 01:00 | 02:00 | 04:00 | 07:00 | 2h |
+| **Early bird** (wakes at 5am) | 23:00 | 00:30 | 02:00 | 05:30 | 2h |
+| **Intensive** (max steering) | 03:00 | 04:00 | 06:00 | 08:00 | 1h |
+| **Light** (minimal overhead) | 03:00 | 04:30 | 06:00 | 08:00 | 4h |
 
 #### Agents & compute
 
@@ -167,7 +201,8 @@ Example:
   "schedule": {
     "timezone": "Europe/London",
     "leisureStart": "03:00",
-    "leisureEnd": "06:00",
+    "synthesizerTime": "04:00",
+    "dawnTime": "06:00",
     "digestTime": "08:00",
     "directorIntervalHours": 2,
     "watchdogIntervalMinutes": 30
@@ -175,6 +210,7 @@ Example:
   "compute": {
     "agents": 3,
     "timeBudgetSeconds": 300,
+    "quickCheckSeconds": 90,
     "gpuAssignment": "auto"
   },
   "research": {
@@ -275,16 +311,22 @@ sessions_yield message: "Research agents are running. I'll send you a digest at 
 
 ## Step 7 — Register cron jobs
 
-Read timezone from config. Adjust leisure/dawn/digest times from config if non-default.
+Read all timing values from the config you wrote. Pass them as flags — the script computes
+the cron expressions correctly for any combination of times:
 
 ```bash
-bash {baseDir}/scripts/setup-cron.sh --timezone "Europe/London"
+bash {baseDir}/scripts/setup-cron.sh \
+  --timezone       "Europe/London" \
+  --leisure-start  "03:00" \
+  --synthesizer-time "04:00" \
+  --dawn-time      "06:00" \
+  --digest-time    "08:00" \
+  --director-hours 2 \
+  --watchdog-minutes 30
 ```
 
-The script prints 5 cron job definitions. Run each `cron action:"add"` call.
-
-If the user changed `directorIntervalHours` or `watchdogIntervalMinutes` from defaults, manually
-adjust the cron expressions before registering.
+The script prints 6 cron job definitions. Run each `cron action:"add"` call.
+Only pass the flags that differ from defaults — omitted flags use the script's built-in defaults.
 
 ---
 
@@ -294,8 +336,8 @@ adjust the cron expressions before registering.
 ✅ Litmus is running.
 
 3 agents: litmus-worker-arch-1 (architecture), litmus-worker-opt-2 (optimizer), litmus-worker-gen-3 (general)
-Leisure at 03:00 → Dawn at 06:00 → Digest at 08:00 (Europe/London)
-Director checks in every 2h.
+03:00 Leisure → 04:00 Synthesizer → 06:00 Dawn → 08:00 Digest (Europe/London)
+Director every 2h · Watchdog every 30min
 
 Config saved at ~/.litmus/config.json — edit any time and restart to apply changes.
 

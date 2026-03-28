@@ -4,15 +4,18 @@
   "schedule": {
     "timezone": "UTC",
     "leisureStart": "03:00",
-    "leisureEnd": "06:00",
+    "synthesizerTime": "04:00",
+    "dawnTime": "06:00",
     "digestTime": "08:00",
     "directorIntervalHours": 2,
-    "watchdogIntervalMinutes": 30
+    "watchdogIntervalMinutes": 30,
+    "_note": "synthesizerTime must be between leisureStart and dawnTime. dawnTime ends the leisure window."
   },
 
   "compute": {
     "agents": 2,
     "timeBudgetSeconds": 300,
+    "quickCheckSeconds": 90,
     "gpuAssignment": "auto"
   },
 
