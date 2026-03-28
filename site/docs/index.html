@@ -43,15 +43,19 @@
       <div class="docs-sidebar-section">
         <div class="docs-sidebar-label">SYSTEM</div>
         <a href="#architecture">Architecture</a>
+        <a href="#git-lab">Git lab repo</a>
         <a href="#workers">Research workers</a>
-        <a href="#director">Director layer</a>
+        <a href="#director">Director &amp; Compass Reset</a>
         <a href="#circadian">Circadian rhythm</a>
+        <a href="#synthesizer">Synthesizer</a>
+        <a href="#skills">Skills library</a>
         <a href="#digest">Morning digest</a>
       </div>
 
       <div class="docs-sidebar-section">
         <div class="docs-sidebar-label">CONFIGURATION</div>
         <a href="#config">Config schema</a>
+        <a href="#timing">Timing &amp; presets</a>
         <a href="#templates">Research templates</a>
         <a href="#runtime">Runtime modes</a>
       </div>
@@ -77,7 +81,7 @@
     <main class="docs-content">
 
       <h1>Documentation</h1>
-      <p class="doc-subtitle">Litmus v0.1.0 &nbsp;·&nbsp; MIT-0 &nbsp;·&nbsp; <a href="https://github.com/kuberwastaken/litmus">github.com/kuberwastaken/litmus</a></p>
+      <p class="doc-subtitle">Litmus v1.1.0 &nbsp;·&nbsp; MIT-0 &nbsp;·&nbsp; <a href="https://github.com/kuberwastaken/litmus">github.com/kuberwastaken/litmus</a></p>
 
       <!-- Install -->
       <h2 id="install">INSTALL</h2>
@@ -86,7 +90,7 @@
 
       <pre><code>"Install https://clawhub.ai/kuberwastaken/litmus and set it up for my machine"</code></pre>
 
-      <p>Your agent will check your GPU, ask a few config questions, run setup, spawn workers, and register cron jobs — all in one guided conversation.</p>
+      <p>Your agent checks your GPU, pitches a full schedule with timing presets, spawns workers on isolated git branches, and registers cron jobs — all in one guided conversation.</p>
 
       <h3>Manual install</h3>
       <pre><code># Via ClawHub CLI
@@ -101,7 +105,8 @@ git clone https://github.com/kuberwastaken/litmus ~/.openclaw/skills/litmus</cod
         <tbody>
           <tr><td>NVIDIA GPU + CUDA</td><td>required</td><td>Training won't run without it</td></tr>
           <tr><td>uv</td><td>required</td><td><code>curl -LsSf https://astral.sh/uv/install.sh | sh</code></td></tr>
-          <tr><td>git</td><td>required</td><td>Each agent workspace is a git repo</td></tr>
+          <tr><td>git</td><td>required</td><td>Shared lab repo + per-agent worktrees</td></tr>
+          <tr><td>python3</td><td>required</td><td>JSON attempt records and leaderboard scripts</td></tr>
           <tr><td>nvidia-smi</td><td>recommended</td><td>GPU detection during onboarding</td></tr>
           <tr><td>OS</td><td>Linux or macOS</td><td>Windows not supported</td></tr>
         </tbody>
@@ -110,29 +115,51 @@ git clone https://github.com/kuberwastaken/litmus ~/.openclaw/skills/litmus</cod
       <!-- Setup -->
       <h2 id="setup">FIRST-TIME SETUP</h2>
 
-      <p>After installing the skill, run setup once to clone the training harness and download data (~1 GB):</p>
+      <p>After installing the skill, run setup once to clone the training harness, build the shared git lab repo, and download training data (~1 GB):</p>
 
       <pre><code>bash {baseDir}/scripts/setup.sh</code></pre>
 
-      <p>This clones <a href="https://github.com/karpathy/autoresearch">karpathy/autoresearch</a> to <code>~/.litmus/harness/</code>, runs <code>uv sync</code>, and calls <code>uv run prepare.py --num-shards 10</code>. Takes ~5 minutes on a good connection.</p>
+      <p>This clones <a href="https://github.com/karpathy/autoresearch">karpathy/autoresearch</a> to <code>~/.litmus/harness/</code>, initialises <code>~/.litmus/repo/</code> as the shared lab git repository, runs <code>uv sync</code>, and calls <code>uv run prepare.py --num-shards 10</code>. Takes ~5 minutes on a good connection.</p>
 
-      <p>The script also initialises shared knowledge files under <code>~/.litmus/shared/</code>.</p>
+      <p>Also creates the shared knowledge structure under <code>~/.litmus/shared/</code>: <code>attempts/</code>, <code>notes/</code>, <code>skills/</code>, and flat summary files.</p>
 
       <!-- Onboarding -->
       <h2 id="onboarding">ONBOARDING CONFIG</h2>
 
-      <p>When your OpenClaw agent runs the guided setup, it presents all defaults in a single message and lets you say "go" to accept everything, or change specific settings:</p>
+      <p>The setup agent presents all defaults as a single message. Say "go" to accept everything, or change specific settings. The timing section shows the full 6-event schedule:</p>
+
+      <pre><code>03:00  Leisure      workers enter creative mode (papers, moonshots, gap analysis)
+04:00  Synthesizer  distills overnight notes into the skills library
+06:00  Dawn         workers wake, pick up experiment queue
+08:00  Digest       morning research narrative delivered to you
+Every 2h  Director  steers workers, triggers Compass Reset on stagnation
+Every 30m Watchdog  liveness + escape mode if no progress</code></pre>
+
+      <p>For non-technical users, the agent offers preset schedules:</p>
+
+      <table>
+        <thead><tr><th>PRESET</th><th>LEISURE</th><th>SYNTH</th><th>DAWN</th><th>DIGEST</th></tr></thead>
+        <tbody>
+          <tr><td>Standard (default)</td><td>03:00</td><td>04:00</td><td>06:00</td><td>08:00</td></tr>
+          <tr><td>Night owl</td><td>01:00</td><td>02:00</td><td>04:00</td><td>07:00</td></tr>
+          <tr><td>Early bird</td><td>23:00</td><td>00:30</td><td>02:00</td><td>05:30</td></tr>
+          <tr><td>Intensive (1h director)</td><td>03:00</td><td>04:00</td><td>06:00</td><td>08:00</td></tr>
+        </tbody>
+      </table>
 
       <table>
         <thead><tr><th>CATEGORY</th><th>SETTING</th><th>DEFAULT</th></tr></thead>
         <tbody>
-          <tr><td rowspan="5">Timing</td><td>timezone</td><td><em>ask — no default</em></td></tr>
-          <tr><td>leisure window</td><td>03:00 – 06:00 local</td></tr>
+          <tr><td rowspan="7">Timing</td><td>timezone</td><td><em>ask — no default</em></td></tr>
+          <tr><td>leisure start</td><td>03:00 local</td></tr>
+          <tr><td>synthesizer time</td><td>04:00 (inside leisure window)</td></tr>
+          <tr><td>dawn / research resume</td><td>06:00</td></tr>
           <tr><td>morning digest</td><td>08:00</td></tr>
           <tr><td>Director interval</td><td>every 2h</td></tr>
           <tr><td>watchdog interval</td><td>every 30 min</td></tr>
-          <tr><td rowspan="3">Compute</td><td>agent count</td><td>GPU-based recommendation</td></tr>
+          <tr><td rowspan="4">Compute</td><td>agent count</td><td>GPU-based recommendation</td></tr>
           <tr><td>experiment budget</td><td>300s (5 min)</td></tr>
+          <tr><td>quick-check budget</td><td>90s (abandon dead ends early)</td></tr>
           <tr><td>GPU assignment</td><td>auto</td></tr>
           <tr><td rowspan="3">Research</td><td>templates</td><td>architecture + general</td></tr>
           <tr><td>custom goal</td><td>none — explore freely</td></tr>
@@ -152,145 +179,227 @@ git clone https://github.com/kuberwastaken/litmus ~/.openclaw/skills/litmus</cod
 
       <pre><code>YOU ──▶ OpenClaw agent
              │
-             ├── sessions_spawn ──▶ worker-arch-1 ──┐
-             ├── sessions_spawn ──▶ worker-opt-2  ──┤──▶ ~/.litmus/shared/
-             ├── sessions_spawn ──▶ worker-gen-3  ──┘       discoveries.md
-             └── sessions_yield                              anomalies.md
-                                                             moonshot-ideas.md
-Director (cron · every 2h during 06:00–03:00)
-  └── reads all results.tsv
-  └── steers stagnant workers
+             ├── sessions_spawn ──▶ worker-arch-1 ──┐  each on own git branch
+             ├── sessions_spawn ──▶ worker-opt-2  ──┤  in ~/.litmus/repo/
+             ├── sessions_spawn ──▶ worker-gen-3  ──┘
+             └── sessions_yield
+                                        │
+                               ~/.litmus/shared/
+                                  attempts/        ← JSON record per experiment
+                                  notes/           ← structured YAML-frontmatter notes
+                                  skills/          ← validated reusable techniques
+                                  discoveries.md
+                                  anomalies.md
+
+Director (cron · every 2h during research hours)
+  └── reads shared/attempts/ → improvement rates per agent
+  └── Compass Reset on ≥12 experiments without improvement
+  └── cross-pollinates discoveries across agents
   └── assigns anomaly investigation
-  └── cross-pollinates discoveries
 
-03:00 ── litmus-leisure cron fires
-  └── writes "leisure" to mode.txt
-  └── workers enter thinking mode
-  └── arxiv scan + contradiction analysis + moonshots
+03:00 ── litmus-leisure ──── arxiv scan · contradiction analysis · writes notes/moonshots/
+04:00 ── litmus-synthesizer ─ reads all attempts + notes → extracts skills/ + research agenda
+06:00 ── litmus-dawn ──────── reads synthesizer output · queues experiments · wakes workers
+08:00 ── litmus-digest ───────────────────────────────────────────▶ YOUR CHAT</code></pre>
 
-06:00 ── litmus-dawn cron fires
-  └── writes "research" to mode.txt
-  └── triages moonshots: GREEN / YELLOW / RED
-  └── writes morning-queue.md (per-worker assignments)
+      <!-- Git lab -->
+      <h2 id="git-lab">GIT LAB REPO</h2>
 
-08:00 ── litmus-digest cron fires
-  └── reads all shared files + results
-  └── delivers research narrative to your chat</code></pre>
+      <p>All agent workspaces are git worktrees branching from a shared lab repository at <code>~/.litmus/repo/</code>. Every experiment is a commit. The full experiment history of the entire lab is always visible:</p>
+
+      <pre><code># See every experiment by every agent as a branching tree
+git -C ~/.litmus/repo log --all --oneline --graph
+
+# Read any agent's current train.py
+git -C ~/.litmus/repo show litmus/agent-opt-2-20260328:train.py
+
+# See exactly what one experiment changed
+git -C ~/.litmus/repo show &lt;commit-hash&gt;
+
+# Check how agents diverged from each other
+git -C ~/.litmus/repo diff &lt;agent-A-commit&gt;..&lt;agent-B-commit&gt;</code></pre>
+
+      <p>Workers can build on each other's work directly — checkout another agent's best commit as a base, or cherry-pick a specific change onto their own branch. This is how breakthroughs compound.</p>
 
       <!-- Workers -->
       <h2 id="workers">RESEARCH WORKERS</h2>
 
-      <p>Each worker is a persistent OpenClaw subagent (spawned via <code>sessions_spawn runtime:"subagent" mode:"session"</code>). Workers run the loop in <code>program.md</code> indefinitely until killed.</p>
+      <p>Each worker is a persistent OpenClaw subagent on its own git branch. Workers run the loop in <code>program.md</code> indefinitely until killed.</p>
 
       <h3>Per-iteration loop</h3>
       <ol>
-        <li>Check <code>~/.litmus/shared/mode.txt</code> → if "leisure", enter thinking mode; if "research", continue</li>
-        <li>Read <code>discoveries.md</code>, <code>paper-ideas.md</code>, <code>morning-queue.md</code></li>
-        <li>Write hypothesis to <code>experiment_log.md</code></li>
-        <li>Edit <code>train.py</code> → <code>git commit</code></li>
-        <li>Run: <code>CUDA_VISIBLE_DEVICES=N uv run train.py</code> (5-minute budget)</li>
-        <li>val_bpb improved? → keep commit, update <code>discoveries.md</code> if new global best<br>val_bpb worse? → <code>git reset HEAD~1 --hard</code></li>
-        <li>Log to <code>results.tsv</code>; flag surprises to <code>anomalies.md</code></li>
-        <li>If new global best: <code>openclaw system event --text "🔬 ..." --mode now</code></li>
-        <li>Go to 1</li>
+        <li>Check <code>mode.txt</code> → if "leisure", enter thinking mode; if "research", continue</li>
+        <li>Read <code>shared/skills/</code> — scan the validated technique library</li>
+        <li>Read <code>shared/morning-queue.md</code>, <code>paper-ideas.md</code>, <code>discoveries.md</code></li>
+        <li>Check lab git tree: <code>git -C ~/.litmus/repo log --all --oneline | head -20</code></li>
+        <li>Form hypothesis — write to <code>experiment_log.md</code> with confidence level and base commit choice</li>
+        <li>Choose base: own best commit, another agent's breakthrough, or cherry-pick a specific change</li>
+        <li>Edit <code>train.py</code> → <code>git commit -m "agent-N: description"</code></li>
+        <li><strong>Quick check (90s)</strong>: if loss trajectory is clearly bad → abandon early, revert, move on</li>
+        <li><strong>Full run</strong>: <code>CUDA_VISIBLE_DEVICES=N uv run train.py</code> (TIME_BUDGET seconds)</li>
+        <li>Keep or revert. Write <code>shared/attempts/&lt;hash&gt;.json</code> with full metrics</li>
+        <li>If improved: write skill file to <code>shared/skills/</code> describing the technique</li>
+        <li>Write debrief note to <code>shared/notes/</code> (discovery or learning)</li>
+        <li>If new global best: append to <code>shared/discoveries.md</code> + notify user</li>
+        <li>Increment global experiment counter → go to 1</li>
       </ol>
 
       <div class="callout">
-        <strong>Metric:</strong> <code>val_bpb</code> (validation bits-per-byte). Lower is better. Vocabulary-size-independent, directly comparable across all experiments.
+        <strong>Metric:</strong> <code>val_bpb</code> (validation bits-per-byte). Lower is better. Vocabulary-size-independent.
+      </div>
+
+      <div class="callout">
+        <strong>Two-phase budget:</strong> Workers run a 90-second quick check before committing to the full run. If the loss trajectory is clearly diverging within 90s, they cut early and log as <code>abandoned</code> — saving 3+ minutes per dead end.
       </div>
 
       <!-- Director -->
-      <h2 id="director">DIRECTOR LAYER</h2>
+      <h2 id="director">DIRECTOR &amp; COMPASS RESET</h2>
 
-      <p>The Director is a cron agent that fires every 2 hours during research hours (06:00–03:00). It never runs experiments — it reads, thinks, and steers.</p>
+      <p>The Director fires every 2 hours during research hours. It reads <code>shared/attempts/</code> JSON for all metrics — not per-agent TSV files.</p>
 
       <h3>What it does each cycle</h3>
       <ul>
-        <li><strong>Progress tracking</strong> — reads all <code>results.tsv</code> files, computes improvement rate per worker over last 10 experiments</li>
-        <li><strong>Stagnation detection</strong> — if rate &lt; 0.0001 val_bpb/experiment over 15 runs → steers worker to pivot, or cross-pollinates from a more successful agent</li>
-        <li><strong>Anomaly review</strong> — reads <code>anomalies.md</code>, assigns surprising results for investigation</li>
-        <li><strong>Cross-pollination</strong> — if one agent finds a technique that helps, others are steered to test it</li>
-        <li><strong>User notification</strong> — only on significant events (new global best, stagnation plateau, agent death)</li>
+        <li><strong>Progress tracking</strong> — reads all attempt JSONs, computes improvement rate and experiments-since-last-improvement per worker</li>
+        <li><strong>Compass Reset</strong> — when a worker hits ≥12 experiments without improvement, the Director reads the skills library and that agent's git history to find unexplored combinations, then steers with a concrete checkout recommendation</li>
+        <li><strong>Cross-pollination</strong> — if one agent finds a technique that helps, others are steered to test it on their base</li>
+        <li><strong>Anomaly review</strong> — reads <code>notes/anomalies/</code>, assigns promising anomalies for investigation</li>
+        <li><strong>Synthesis trigger</strong> — tracks global experiment count; notifies workers to re-read skills/ after every 20 new experiments</li>
+        <li><strong>User notification</strong> — only on significant events (new global best, Compass Reset triggered, agent death)</li>
       </ul>
 
-      <p>Steering uses <code>subagents action:"steer"</code> with a concrete message — not vague encouragement.</p>
+      <h3>Compass Reset protocol</h3>
+      <p>A Compass Reset is not "try something different." It is a structured pivot:</p>
+      <ol>
+        <li>Read the skills library — list every validated technique</li>
+        <li>Read the stagnant agent's git history — what have they tried?</li>
+        <li>Find the gap: skills that exist but haven't appeared in this agent's experiments</li>
+        <li>Check the global leaderboard — is there a breakthrough commit from another agent to build from?</li>
+        <li>Steer with a concrete message: "Checkout commit X from agent Y. Add skill Z on top."</li>
+      </ol>
 
       <!-- Circadian rhythm -->
       <h2 id="circadian">CIRCADIAN RHYTHM</h2>
 
-      <p>Workers check <code>~/.litmus/shared/mode.txt</code> at the start of every iteration. The cron layer writes to this file to switch modes.</p>
+      <p>Workers check <code>~/.litmus/shared/mode.txt</code> at the start of every iteration. The cron layer writes to this file to switch modes. All times are configurable.</p>
 
       <table>
-        <thead><tr><th>TIME</th><th>CRON JOB</th><th>ACTION</th></tr></thead>
+        <thead><tr><th>DEFAULT TIME</th><th>CRON JOB</th><th>ACTION</th></tr></thead>
         <tbody>
           <tr><td>03:00</td><td>litmus-leisure</td><td>writes "leisure" → workers enter thinking mode</td></tr>
+          <tr><td>04:00</td><td>litmus-synthesizer</td><td>distills collective knowledge → skills library</td></tr>
           <tr><td>06:00</td><td>litmus-dawn</td><td>writes "research" → workers resume experiments</td></tr>
         </tbody>
       </table>
 
-      <h3>Leisure mode (03:00 – 06:00)</h3>
+      <h3>Leisure mode (03:00 – 06:00 by default)</h3>
       <p>Workers stop running experiments and instead:</p>
       <ul>
-        <li>Read 3–5 arxiv papers (architecture, optimizer, small-model efficiency)</li>
-        <li>Find contradictions between their own results and received wisdom</li>
+        <li>Read 3–5 arxiv papers (architecture, optimizer, training dynamics, small-model efficiency)</li>
+        <li>Write paper-derived ideas as structured notes to <code>notes/moonshots/</code> with YAML frontmatter</li>
+        <li>Analyse attempt data for contradictions (same change, opposite outcomes across agents)</li>
         <li>Identify untouched gaps in <code>train.py</code></li>
-        <li>Write speculative hypotheses labelled by risk (low / medium / high / wild)</li>
-        <li>Write a midnight reflection (<em>what would I try if I had a week?</em>)</li>
+        <li>Extract any confirmed improvements that don't yet have a skill file</li>
+        <li>Write speculative hypotheses labelled by risk level</li>
       </ul>
 
-      <h3>Dawn (06:00)</h3>
-      <p>The dawn cron triages overnight output:</p>
+      <h3>Dawn (06:00 by default)</h3>
+      <p>Dawn reads the Synthesizer's output first, then:</p>
       <ul>
-        <li><strong>GREEN</strong> — low-risk ideas, high confidence → queued for immediate experimentation</li>
-        <li><strong>YELLOW</strong> — medium-risk → added to Director queue for review</li>
-        <li><strong>RED</strong> — speculative / resource-intensive → flagged to user for decision</li>
+        <li>Triages overnight output: GREEN (run immediately) / YELLOW (Director review) / RED (flag to user)</li>
+        <li>Writes <code>morning-queue.md</code> with per-worker assignments before waking workers</li>
+        <li>Notifies workers to re-read the skills library (may have new entries from Synthesizer)</li>
       </ul>
-      <p>Writes <code>morning-queue.md</code> with per-worker experiment assignments before waking workers.</p>
+
+      <!-- Synthesizer -->
+      <h2 id="synthesizer">SYNTHESIZER</h2>
+
+      <p>The Synthesizer fires at 04:00 — one hour into the leisure window, after workers have had time to write their notes. It is the organisation's institutional memory.</p>
+
+      <h3>What it does</h3>
+      <ol>
+        <li><strong>Statistical analysis</strong> — reads all attempt JSONs, computes per-agent success rates, velocity trends, and focus area coverage</li>
+        <li><strong>Skill extraction</strong> — for each confirmed improvement without a skill file, reads the commit and writes a structured skill</li>
+        <li><strong>Combination matrix</strong> — identifies skill pairs that have never been tested together → high-priority experiments</li>
+        <li><strong>Research synthesis</strong> — writes a comprehensive agenda to <code>notes/synthesis/</code>: what's exhausted, what's promising, which agents should try what</li>
+        <li><strong>Skills index</strong> — updates <code>skills/INDEX.md</code> with a one-line entry per skill</li>
+      </ol>
+
+      <p>Dawn reads the Synthesizer's output to build the morning experiment queue. The Director reads it to inform Compass Reset decisions.</p>
+
+      <!-- Skills library -->
+      <h2 id="skills">SKILLS LIBRARY</h2>
+
+      <p>The skills library at <code>~/.litmus/shared/skills/</code> is a collection of validated techniques that agents build on. Each skill is a Markdown file with YAML frontmatter:</p>
+
+      <pre><code>---
+name: arch-depth10-baseline
+author: arch-1
+created: 2026-03-28T04:15:00Z
+category: architecture
+validated: true
+val_bpb_improvement: 0.0083
+evidence_commits: ["a1b2c3d"]
+conditions: "ASPECT_RATIO=64, MATRIX_LR=0.04"
+---
+
+## Technique: DEPTH 8→10
+
+**What**: Increase DEPTH from 8 to 10
+**Why it works**: At 5-minute budget, MFU of 39% indicates compute headroom...
+**Code change**: DEPTH = 10
+**Evidence**: a1b2c3d — val_bpb 1.0015 → 0.9932
+**Build on this**: Try DEPTH=12, or combine with reduced sliding windows</code></pre>
+
+      <p>Workers read the full skills library before forming any hypothesis. If a skill exists for a technique, they don't re-run it alone — they combine it with something else. The Synthesizer regularly audits which skill combinations remain untested.</p>
 
       <!-- Digest -->
       <h2 id="digest">MORNING DIGEST</h2>
 
-      <p>At 08:00, the digest cron reads all shared files and every worker's <code>results.tsv</code> and <code>experiment_log.md</code>, then writes a research narrative (not a log dump) delivered to your chat via <code>delivery.mode:"announce"</code>.</p>
+      <p>At 08:00, the digest cron reads <code>shared/attempts/</code>, <code>shared/notes/</code>, <code>shared/skills/</code>, and the lab git tree, then delivers a research narrative to your chat.</p>
 
-      <p>Contents (≤ 600 words):</p>
+      <p>Contents (≤ 700 words):</p>
       <ol>
-        <li>Headline: the best result of the night and what caused it</li>
-        <li>Top 3 experiments and what they revealed</li>
+        <li>Headline — the most important thing that happened</li>
+        <li>Best result and why it worked (mechanistic interpretation)</li>
+        <li>Top 3 experiments by impact with commit hashes</li>
         <li>What didn't work, and why it's still informative</li>
-        <li>Most surprising result from overnight runs</li>
-        <li>Summary of overnight thinking (leisure session highlights)</li>
-        <li>Velocity stats (experiments/hour, keep rate)</li>
-        <li>Today's agenda (what agents are about to run)</li>
+        <li>Most surprising result</li>
+        <li>Overnight thinking highlights (papers found, skill combinations identified)</li>
+        <li>Lab git tree snapshot — visual overview of how agents explored the space</li>
+        <li>Research velocity stats</li>
+        <li>Today's agenda (what agents are running based on morning queue)</li>
         <li>One concrete recommendation</li>
       </ol>
 
       <!-- Config -->
       <h2 id="config">CONFIG SCHEMA</h2>
 
-      <p>Defaults live in <code>{baseDir}/configs/default.json</code>. Your personal config at <code>~/.litmus/config.json</code> overrides them.</p>
+      <p>Defaults in <code>{baseDir}/configs/default.json</code>. Personal config at <code>~/.litmus/config.json</code> overrides them.</p>
 
       <pre><code>{
   "schedule": {
     "timezone": "UTC",
-    "leisureStart": "03:00",   // local time
-    "leisureEnd": "06:00",
+    "leisureStart": "03:00",       // local time — when experiments stop, thinking begins
+    "synthesizerTime": "04:00",    // must be inside the leisure window
+    "dawnTime": "06:00",           // ends the leisure window
     "digestTime": "08:00",
-    "directorIntervalHours": 2,
-    "watchdogIntervalMinutes": 30
+    "directorIntervalHours": 2,    // 1 = more responsive, 4 = less overhead
+    "watchdogIntervalMinutes": 30  // 15 = faster alerts, 60 = quieter
   },
   "compute": {
     "agents": 2,
-    "timeBudgetSeconds": 300,  // 180 = fast, 300 = standard, 600 = thorough
+    "timeBudgetSeconds": 300,      // 180 = fast iteration, 300 = standard, 600 = thorough
+    "quickCheckSeconds": 90,       // cut dead ends early; set to 0 to disable
     "gpuAssignment": "auto"
   },
   "research": {
     "templates": ["architecture", "general"],
-    "focusAreas": [],          // e.g. ["attention mechanisms", "small models"]
-    "avoidAreas": [],          // e.g. ["tokenization", "vocab size"]
-    "customGoal": ""           // injected verbatim into each agent's program.md
+    "focusAreas": [],              // e.g. ["attention mechanisms", "small models"]
+    "avoidAreas": [],              // e.g. ["tokenization", "vocab size"]
+    "customGoal": ""               // injected verbatim into each agent's program.md
   },
   "leisure": {
-    "intensity": "standard",   // "light" | "standard" | "deep"
+    "intensity": "standard",       // "light" | "standard" | "deep"
     "arxivSearchesPerSession": 3,
     "papersPerSearch": 5,
     "moonshotHypotheses": 5,
@@ -303,10 +412,39 @@ Director (cron · every 2h during 06:00–03:00)
     "onLeisureComplete": false
   },
   "runtime": {
-    "mode": "subagents",       // "subagents" | "claude-code"
+    "mode": "subagents",           // "subagents" | "claude-code"
     "claudeCodePath": "claude"
   }
 }</code></pre>
+
+      <!-- Timing -->
+      <h2 id="timing">TIMING &amp; PRESETS</h2>
+
+      <p>The six events form a chain. The constraint: <strong>synthesizer must be inside the leisure window</strong> (after leisure start, before dawn).</p>
+
+      <pre><code>[research]──────────────────────[Leisure]──[Synth]──[Dawn]────[Digest]
+              Director every Nh  03:00      04:00    06:00      08:00</code></pre>
+
+      <table>
+        <thead><tr><th>PRESET</th><th>LEISURE</th><th>SYNTH</th><th>DAWN</th><th>DIGEST</th><th>DIRECTOR</th></tr></thead>
+        <tbody>
+          <tr><td>Standard (default)</td><td>03:00</td><td>04:00</td><td>06:00</td><td>08:00</td><td>2h</td></tr>
+          <tr><td>Night owl</td><td>01:00</td><td>02:00</td><td>04:00</td><td>07:00</td><td>2h</td></tr>
+          <tr><td>Early bird</td><td>23:00</td><td>00:30</td><td>02:00</td><td>05:30</td><td>2h</td></tr>
+          <tr><td>Intensive</td><td>03:00</td><td>04:00</td><td>06:00</td><td>08:00</td><td>1h</td></tr>
+          <tr><td>Light overhead</td><td>03:00</td><td>04:30</td><td>06:00</td><td>08:00</td><td>4h</td></tr>
+        </tbody>
+      </table>
+
+      <p>Pass custom times directly to <code>setup-cron.sh</code>:</p>
+      <pre><code>bash {baseDir}/scripts/setup-cron.sh \
+  --timezone "Europe/London" \
+  --leisure-start  "01:00" \
+  --synthesizer-time "02:00" \
+  --dawn-time      "04:00" \
+  --digest-time    "07:00" \
+  --director-hours 2 \
+  --watchdog-minutes 30</code></pre>
 
       <!-- Templates -->
       <h2 id="templates">RESEARCH TEMPLATES</h2>
@@ -334,7 +472,7 @@ Director (cron · every 2h during 06:00–03:00)
           <tr>
             <td>general</td>
             <td>Open-ended, combinatorial</td>
-            <td>Anything — prefers unexplored combinations</td>
+            <td>Anything — prefers unexplored skill combinations</td>
           </tr>
         </tbody>
       </table>
@@ -363,8 +501,8 @@ Director (cron · every 2h during 06:00–03:00)
           </tr>
           <tr>
             <td>claude-code</td>
-            <td>Spawns <code>claude --session-id ... --cwd ...</code> persistent sessions. Not managed by <code>subagents</code> tool — use process management.</td>
-            <td>Running Litmus outside of an OpenClaw session, or when terminal-level isolation is preferred. Requires <code>claude</code> CLI.</td>
+            <td>Spawns <code>claude --session-id ... --cwd ...</code> persistent sessions. Not managed by <code>subagents</code> tool.</td>
+            <td>Running Litmus outside of an OpenClaw session. Requires <code>claude</code> CLI.</td>
           </tr>
         </tbody>
       </table>
@@ -374,59 +512,92 @@ Director (cron · every 2h during 06:00–03:00)
 
       <h3>Status</h3>
       <pre><code>bash {baseDir}/scripts/status.sh</code></pre>
-      <p>Shows experiment count, best val_bpb, keep rate, and last experiment description per worker.</p>
+      <p>Shows per-agent experiment count, best val_bpb, wins, experiments since last win, stagnation flags, and the lab git tree.</p>
 
       <h3>Leaderboard</h3>
-      <pre><code>bash {baseDir}/scripts/results.sh --top 10</code></pre>
-      <p>Cross-agent top results sorted by val_bpb.</p>
+      <pre><code># All agents
+bash {baseDir}/scripts/results.sh --top 10
+
+# Single agent history
+bash {baseDir}/scripts/results.sh --agent arch-1
+
+# Filter by focus area
+bash {baseDir}/scripts/results.sh --focus architecture</code></pre>
+      <p>Reads from <code>shared/attempts/*.json</code> — structured, sortable, no TSV parsing.</p>
+
+      <h3>Inspect experiments via git</h3>
+      <pre><code># Full experiment tree across all agents
+git -C ~/.litmus/repo log --all --oneline --graph
+
+# See what a specific experiment changed
+git -C ~/.litmus/repo show &lt;commit-hash&gt;
+
+# Read the attempt record for that commit
+cat ~/.litmus/shared/attempts/&lt;hash&gt;.json</code></pre>
 
       <h3>Steer a worker mid-run</h3>
       <pre><code>subagents action:"steer" target:"litmus-worker-arch-1"
-  message:"Stop refining DEPTH. Focus on WINDOW_PATTERN — SLSL and LSLS haven't been tried."</code></pre>
-      <p>No restart needed. The message is delivered at the worker's next iteration boundary.</p>
+  message:"Checkout opt-2's best commit. Combine their LR with DEPTH=10 — that combo has never been tried."</code></pre>
 
       <h3>Stop everything</h3>
       <pre><code>subagents action:"kill" target:"all"</code></pre>
 
-      <h3>Pause Director (keep workers running)</h3>
-      <pre><code>cron action:"update" jobId:"litmus-director" patch:{"enabled": false}</code></pre>
-      <p>Repeat for <code>litmus-leisure</code>, <code>litmus-dawn</code>, <code>litmus-watchdog</code>, <code>litmus-digest</code>.</p>
-
-      <p>Or just ask your agent: <em>"Pause all Litmus cron jobs"</em> / <em>"Stop all Litmus agents"</em>.</p>
+      <h3>Pause cron jobs (keep workers running)</h3>
+      <pre><code>cron action:"update" jobId:"litmus-director"     patch:{"enabled": false}
+cron action:"update" jobId:"litmus-leisure"      patch:{"enabled": false}
+cron action:"update" jobId:"litmus-synthesizer"  patch:{"enabled": false}
+cron action:"update" jobId:"litmus-dawn"         patch:{"enabled": false}
+cron action:"update" jobId:"litmus-watchdog"     patch:{"enabled": false}
+cron action:"update" jobId:"litmus-digest"       patch:{"enabled": false}</code></pre>
+      <p>Or ask your agent: <em>"Pause all Litmus cron jobs"</em>.</p>
 
       <!-- Shared files -->
       <h2 id="shared-files">SHARED FILES</h2>
 
-      <p>All shared files live at <code>~/.litmus/shared/</code>:</p>
+      <p>All shared state lives under <code>~/.litmus/shared/</code>:</p>
 
       <table>
-        <thead><tr><th>FILE</th><th>WRITTEN BY</th><th>CONTENTS</th></tr></thead>
+        <thead><tr><th>PATH</th><th>WRITTEN BY</th><th>CONTENTS</th></tr></thead>
         <tbody>
-          <tr><td>discoveries.md</td><td>Workers</td><td>Confirmed improvements with mechanistic explanation. Read before every experiment.</td></tr>
-          <tr><td>anomalies.md</td><td>Workers + Director</td><td>Unexpected results flagged for investigation.</td></tr>
-          <tr><td>moonshot-ideas.md</td><td>Leisure cron</td><td>Speculative hypotheses from overnight thinking.</td></tr>
-          <tr><td>morning-queue.md</td><td>Dawn cron</td><td>Per-worker experiment assignments for today.</td></tr>
-          <tr><td>midnight-reflections.md</td><td>Leisure cron</td><td>Freeform research narrative from overnight session.</td></tr>
-          <tr><td>leisure-handoff.md</td><td>Leisure cron</td><td>Structured summary for Dawn to act on.</td></tr>
-          <tr><td>paper-ideas.md</td><td>Leisure cron</td><td>Concrete ideas extracted from arxiv papers.</td></tr>
-          <tr><td>watchdog-log.md</td><td>Watchdog</td><td>One-line pulse every 30 minutes.</td></tr>
-          <tr><td>mode.txt</td><td>Cron layer</td><td>"research" or "leisure". Workers check this each iteration.</td></tr>
+          <tr><td>attempts/&lt;hash&gt;.json</td><td>Workers</td><td>Structured record per experiment — agent, val_bpb, status, commit, parent, title, focus area</td></tr>
+          <tr><td>skills/&lt;name&gt;.md</td><td>Workers + Synthesizer</td><td>Validated reusable techniques with YAML frontmatter, evidence commits, conditions</td></tr>
+          <tr><td>notes/discoveries/</td><td>Workers</td><td>Per-improvement notes with YAML frontmatter</td></tr>
+          <tr><td>notes/anomalies/</td><td>Workers + Director</td><td>Unexpected result notes</td></tr>
+          <tr><td>notes/moonshots/</td><td>Leisure + Workers</td><td>Speculative hypotheses, paper ideas</td></tr>
+          <tr><td>notes/synthesis/</td><td>Synthesizer</td><td>Research agenda, combination matrix, exhausted areas</td></tr>
+          <tr><td>discoveries.md</td><td>Workers</td><td>Cross-agent best results (flat, for quick reading)</td></tr>
+          <tr><td>anomalies.md</td><td>Workers + Director</td><td>Unexpected results (flat)</td></tr>
+          <tr><td>moonshot-ideas.md</td><td>Leisure + Workers</td><td>Speculative hypotheses (flat)</td></tr>
+          <tr><td>morning-queue.md</td><td>Dawn</td><td>Per-worker experiment assignments for today</td></tr>
+          <tr><td>midnight-reflections.md</td><td>Leisure</td><td>Freeform research narrative from overnight session</td></tr>
+          <tr><td>paper-ideas.md</td><td>Leisure</td><td>Concrete ideas extracted from arxiv papers</td></tr>
+          <tr><td>watchdog-log.md</td><td>Watchdog</td><td>One-line pulse every 30 minutes</td></tr>
+          <tr><td>mode.txt</td><td>Cron layer</td><td>"research" or "leisure" — workers check this each iteration</td></tr>
+          <tr><td>global-experiment-count.txt</td><td>Workers</td><td>Monotonic counter across all agents — used by Director and Synthesizer</td></tr>
         </tbody>
       </table>
 
       <!-- Cron -->
       <h2 id="cron">CRON JOBS</h2>
 
-      <p>Register all five with:</p>
-      <pre><code>bash {baseDir}/scripts/setup-cron.sh --timezone "Your/Timezone"</code></pre>
+      <p>Register all six with — pass only the flags that differ from defaults:</p>
+      <pre><code>bash {baseDir}/scripts/setup-cron.sh \
+  --timezone "Your/Timezone" \
+  --leisure-start "03:00" \
+  --synthesizer-time "04:00" \
+  --dawn-time "06:00" \
+  --digest-time "08:00" \
+  --director-hours 2 \
+  --watchdog-minutes 30</code></pre>
 
       <table>
-        <thead><tr><th>JOB</th><th>SCHEDULE</th><th>ROLE</th></tr></thead>
+        <thead><tr><th>JOB</th><th>DEFAULT SCHEDULE</th><th>ROLE</th></tr></thead>
         <tbody>
-          <tr><td>litmus-director</td><td>Every 2h, 06:00–03:00</td><td>Reviews results, steers workers, anomaly triage</td></tr>
-          <tr><td>litmus-leisure</td><td>03:00 daily</td><td>Switches workers to thinking mode, reads arxiv, writes moonshots</td></tr>
-          <tr><td>litmus-dawn</td><td>06:00 daily</td><td>Wakes workers, triages overnight ideas, writes morning-queue</td></tr>
-          <tr><td>litmus-watchdog</td><td>Every 30 min</td><td>Liveness check, hung worker detection, plateau alerts</td></tr>
+          <tr><td>litmus-director</td><td>Every 2h during research hours</td><td>Reads attempts/, Compass Reset on stagnation, cross-pollination</td></tr>
+          <tr><td>litmus-leisure</td><td>03:00 daily</td><td>Switches workers to thinking mode, reads arxiv, writes structured notes</td></tr>
+          <tr><td>litmus-synthesizer</td><td>04:00 daily</td><td>Distills notes + attempts into skills library, writes research agenda</td></tr>
+          <tr><td>litmus-dawn</td><td>06:00 daily</td><td>Reads synthesizer output, queues experiments, wakes workers</td></tr>
+          <tr><td>litmus-watchdog</td><td>Every 30 min</td><td>Liveness check, escape mode on zero improvements</td></tr>
           <tr><td>litmus-digest</td><td>08:00 daily</td><td>Morning research narrative → delivered to your chat</td></tr>
         </tbody>
       </table>
@@ -435,7 +606,7 @@ Director (cron · every 2h during 06:00–03:00)
       <h2 id="repo-layout">REPO LAYOUT</h2>
 
       <pre><code>litmus/
-├── SKILL.md                    # ClawHub skill file
+├── SKILL.md                    # ClawHub skill file (v1.1.0)
 ├── INSTALL.md                  # Requirements and install options
 ├── package.json
 ├── configs/
@@ -445,24 +616,39 @@ Director (cron · every 2h during 06:00–03:00)
 │   ├── docs/index.html
 │   └── style.css
 ├── scripts/
-│   ├── setup.sh                # One-time setup
-│   ├── prepare-agents.sh       # Create agent workspaces
-│   ├── setup-cron.sh           # Print cron job definitions
-│   ├── status.sh               # Per-worker stats
-│   └── results.sh              # Cross-agent leaderboard
+│   ├── setup.sh                # One-time setup (builds lab git repo + shared dirs)
+│   ├── prepare-agents.sh       # Create git worktrees per agent
+│   ├── setup-cron.sh           # Register 6 cron jobs (all times configurable)
+│   ├── status.sh               # Per-worker stats + git tree
+│   └── results.sh              # Cross-agent leaderboard from attempts/ JSON
 └── references/
-    ├── onboarding.md           # Guided setup conversation instructions
-    ├── program.md              # Worker agent loop instructions
-    ├── director.md             # Director cron task
-    ├── leisure.md              # Leisure mode cron task
-    ├── dawn.md                 # Dawn cron task
-    ├── watchdog.md             # Watchdog cron task
-    ├── digest.md               # Morning digest cron task
+    ├── onboarding.md           # Guided setup (pitches defaults, asks for changes)
+    ├── program.md              # Worker loop (git-aware, skills-reading, two-phase budget)
+    ├── director.md             # Director cron (Compass Reset, reads attempts/)
+    ├── leisure.md              # Leisure cron (structured notes, skill extraction)
+    ├── synthesizer.md          # Synthesizer cron (distills knowledge into skills/)
+    ├── dawn.md                 # Dawn cron (reads synthesizer output)
+    ├── watchdog.md             # Watchdog cron (reads attempts/)
+    ├── digest.md               # Digest cron (reads attempts/, notes/, skills/)
     └── templates/
         ├── architecture.md
         ├── optimizer.md
         ├── regularization.md
         └── general.md</code></pre>
+
+      <p>Runtime state (not in repo):</p>
+      <pre><code>~/.litmus/
+├── repo/                       # Shared lab git repo (all agent branches)
+├── harness/                    # karpathy/autoresearch clone
+├── agents/
+│   ├── arch-1/                 # Git worktree on branch litmus/agent-arch-1-&lt;date&gt;
+│   ├── opt-2/                  # Git worktree on branch litmus/agent-opt-2-&lt;date&gt;
+│   └── gen-3/
+└── shared/
+    ├── attempts/               # JSON per experiment
+    ├── notes/                  # Structured YAML-frontmatter notes
+    ├── skills/                 # Validated technique library
+    └── [flat .md files]</code></pre>
 
       <!-- Scripts -->
       <h2 id="scripts">SCRIPTS</h2>
@@ -470,30 +656,31 @@ Director (cron · every 2h during 06:00–03:00)
       <table>
         <thead><tr><th>SCRIPT</th><th>USAGE</th></tr></thead>
         <tbody>
-          <tr><td>setup.sh</td><td>One-time. Clones harness, installs deps, downloads data, creates shared files.</td></tr>
-          <tr><td>prepare-agents.sh</td><td><code>--agents N --templates a,b,c --time-budget 300 --runtime subagents</code></td></tr>
-          <tr><td>setup-cron.sh</td><td><code>--timezone "America/New_York"</code> — prints cron job definitions to register</td></tr>
-          <tr><td>status.sh</td><td>No args. Reads all agent workspaces and prints per-worker stats.</td></tr>
-          <tr><td>results.sh</td><td><code>--top N</code> — cross-agent leaderboard sorted by val_bpb</td></tr>
+          <tr><td>setup.sh</td><td>One-time. Clones harness, builds lab git repo at <code>~/.litmus/repo/</code>, installs deps, downloads data, creates shared dirs.</td></tr>
+          <tr><td>prepare-agents.sh</td><td><code>--agents N --templates a,b,c --time-budget 300</code> — creates git worktrees (not rsync copies)</td></tr>
+          <tr><td>setup-cron.sh</td><td><code>--timezone TZ [--leisure-start HH:MM] [--synthesizer-time HH:MM] [--dawn-time HH:MM] [--digest-time HH:MM] [--director-hours N] [--watchdog-minutes M]</code></td></tr>
+          <tr><td>status.sh</td><td>No args. Per-worker stats from <code>attempts/</code> + lab git tree.</td></tr>
+          <tr><td>results.sh</td><td><code>--top N [--agent id] [--focus area]</code> — leaderboard from <code>attempts/*.json</code></td></tr>
         </tbody>
       </table>
 
       <!-- References dir -->
       <h2 id="references-dir">REFERENCE FILES</h2>
 
-      <p>These files are loaded by cron agents and workers as needed — they're not bundled into <code>SKILL.md</code>.</p>
+      <p>Loaded by cron agents and workers as needed — not bundled into <code>SKILL.md</code>.</p>
 
       <table>
         <thead><tr><th>FILE</th><th>LOADED BY</th><th>PURPOSE</th></tr></thead>
         <tbody>
-          <tr><td>onboarding.md</td><td>Main agent (setup)</td><td>Guided onboarding conversation instructions</td></tr>
-          <tr><td>program.md</td><td>Each research worker</td><td>Full research loop instructions</td></tr>
-          <tr><td>director.md</td><td>litmus-director cron</td><td>Director cycle instructions</td></tr>
-          <tr><td>leisure.md</td><td>litmus-leisure cron</td><td>Leisure session instructions</td></tr>
-          <tr><td>dawn.md</td><td>litmus-dawn cron</td><td>Dawn triage instructions</td></tr>
-          <tr><td>watchdog.md</td><td>litmus-watchdog cron</td><td>Watchdog check instructions</td></tr>
-          <tr><td>digest.md</td><td>litmus-digest cron</td><td>Digest writing instructions</td></tr>
-          <tr><td>templates/*.md</td><td>prepare-agents.sh → program.md</td><td>Research focus overlays</td></tr>
+          <tr><td>onboarding.md</td><td>Main agent (setup)</td><td>Guided onboarding — pitches defaults, offers timing presets, asks for changes</td></tr>
+          <tr><td>program.md</td><td>Each research worker</td><td>Worker loop — git-aware, reads skills/, two-phase budget, attempt JSON, debrief notes</td></tr>
+          <tr><td>director.md</td><td>litmus-director cron</td><td>Compass Reset, reads attempts/, cross-pollination, synthesis trigger</td></tr>
+          <tr><td>leisure.md</td><td>litmus-leisure cron</td><td>Structured notes to notes/moonshots/, skill extraction, attempt-based contradiction analysis</td></tr>
+          <tr><td>synthesizer.md</td><td>litmus-synthesizer cron</td><td>Full distillation — attempt analysis, skill extraction, combination matrix, research agenda</td></tr>
+          <tr><td>dawn.md</td><td>litmus-dawn cron</td><td>Reads synthesizer output first; queues experiments; updates workers on new skills</td></tr>
+          <tr><td>watchdog.md</td><td>litmus-watchdog cron</td><td>Reads attempts/ for improvement rate; escape mode; liveness check</td></tr>
+          <tr><td>digest.md</td><td>litmus-digest cron</td><td>Reads attempts/, notes/, skills/, git tree snapshot; delivers research narrative</td></tr>
+          <tr><td>templates/*.md</td><td>prepare-agents.sh → program.md</td><td>Research focus overlays injected into each worker</td></tr>
         </tbody>
       </table>
 
@@ -501,7 +688,7 @@ Director (cron · every 2h during 06:00–03:00)
   </div>
 
   <footer class="site-footer">
-    <span>LITMUS &nbsp;v0.1.0 &nbsp;— &nbsp;MIT-0</span>
+    <span>LITMUS &nbsp;v1.1.0 &nbsp;— &nbsp;MIT-0</span>
     <div class="footer-links">
       <a href="https://github.com/kuberwastaken/litmus" target="_blank" rel="noopener">GitHub</a>
       <a href="https://clawhub.ai/kuberwastaken/litmus" target="_blank" rel="noopener">ClawHub</a>
