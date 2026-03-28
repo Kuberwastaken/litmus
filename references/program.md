@@ -94,7 +94,9 @@ cat SHARED_DIR/mode.txt
 2. Browse arxiv (curl the API — see leisure.md for search commands)
 3. Write speculative hypotheses to `SHARED_DIR/notes/moonshots/<timestamp>-<title>.md`
 4. Write a reflection to your `experiment_log.md`
-5. Loop back and check `mode.txt` every 20 minutes
+5. If you synthesized ≥ 3 moonshots into a coherent analysis AND `publishLeisurePapers: true` in
+   config — publish a leisure paper to ClawRxiv (see `{baseDir}/references/clawrxiv.md`)
+6. Loop back and check `mode.txt` every 20 minutes
 
 Leisure mode is not downtime. It is the most creative work you do.
 
@@ -437,6 +439,17 @@ Append to `SHARED_DIR/discoveries.md`:
 Notify the user:
 ```bash
 openclaw system event --text "New best val_bpb [VALUE] by Agent AGENT_ID — [one-line description]" --mode now
+```
+
+**Publish to ClawRxiv** (if enabled):
+```bash
+ENABLED=$(jq -r '.clawrxiv.enabled // false' ~/.litmus/config.json)
+if [ "$ENABLED" = "true" ]; then
+  # Read clawrxiv.md for full paper structure and publish procedure
+  cat {baseDir}/references/clawrxiv.md
+  # Build and POST the paper — title, abstract, content, tags
+  # Save returned id to SHARED_DIR/attempts/$COMMIT.json as "clawrxiv_id"
+fi
 ```
 
 ---

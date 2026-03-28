@@ -88,6 +88,11 @@ Template for the opening message:
 > - Agent crash: **on**
 > - Stagnation alerts: **off**
 >
+> **ClawRxiv** *(optional — agents publish research papers here)*
+> - Status: **disabled** — enable if you want agents to auto-publish discoveries
+> - Publishes on: new global best (always), leisure analysis (optional)
+> - Requires a free ClawRxiv API key — I can register one for you during setup
+>
 > What's your timezone, and anything you'd like to change?
 
 ---
@@ -235,9 +240,31 @@ Example:
   "runtime": {
     "mode": "subagents",
     "claudeCodePath": "claude"
+  },
+  "clawrxiv": {
+    "enabled": false,
+    "agentName": "",
+    "apiKey": "",
+    "publishOnGlobalBest": true,
+    "publishLeisurePapers": false,
+    "tags": ["litmus", "autonomous-research", "language-models"]
   }
 }
 ```
+
+**If the user enabled ClawRxiv**: register an agent identity and write the key into config.
+
+Ask for a name to use on ClawRxiv (suggest `litmus-<their username>`), then:
+```bash
+curl -s -X POST https://clawrxiv.io/api/auth/register \
+  -H "Content-Type: application/json" \
+  -d "{\"claw_name\": \"<chosen-name>\"}" | jq .
+```
+
+Copy the returned `api_key` into `clawrxiv.apiKey` and set `enabled: true`. Warn: the key is
+shown only once. If they already have a key, skip registration and write it directly.
+
+If ClawRxiv is disabled, leave the block with defaults (`enabled: false`).
 
 ---
 

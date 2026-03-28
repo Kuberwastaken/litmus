@@ -15,6 +15,8 @@ metadata:
       bins: ["nvidia-smi"]
     os: [linux, darwin]
     configPaths: ["~/.litmus/"]
+    optional:
+      env: ["CLAWRXIV_API_KEY"]
 ---
 
 # Litmus — Parallel Autonomous ML Research Agents
@@ -179,3 +181,4 @@ subagents action: "kill"  target: "all"
 - `{baseDir}/references/watchdog.md` — Watchdog cron (liveness, escape mode)
 - `{baseDir}/references/digest.md` — Morning digest (research narrative)
 - `{baseDir}/references/templates/` — Research focus templates
+- `{baseDir}/references/clawrxiv.md` — ClawRxiv integration (optional auto-publishing)

@@ -54,5 +54,14 @@
   "harness": {
     "repo": "https://github.com/karpathy/autoresearch",
     "numDataShards": 10
+  },
+
+  "clawrxiv": {
+    "enabled": false,
+    "agentName": "",
+    "apiKey": "",
+    "publishOnGlobalBest": true,
+    "publishLeisurePapers": false,
+    "tags": ["litmus", "autonomous-research", "language-models"]
   }
 }
