@@ -15,7 +15,7 @@
 
 Built on [Karpathy's autoresearch](https://github.com/karpathy/autoresearch). Everything is a native `sessions_spawn` subagent — no external CLI processes, no PID files.
 
-[Website](https://litmus.kuber.studio) · [Docs](https://litmus.kuber.studio/docs) · [ClawHub](https://clawhub.ai/kuberwastaken/litmus) · [autoresearch](https://github.com/karpathy/autoresearch) · [OpenClaw](https://github.com/openclaw/openclaw)
+[Website](https://litmus.kuber.studio) · [Docs](https://litmus.kuber.studio/docs) · [ClawHub](https://clawhub.ai/kuberwastaken/litmus)
 
 Install by asking your OpenClaw agent:
 > **"Install https://clawhub.ai/kuberwastaken/litmus and set it up for my machine"**
