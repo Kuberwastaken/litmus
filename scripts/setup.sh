@@ -44,7 +44,11 @@ echo "Preparing training data (downloads ~1 GB on first run)..."
 echo "  This may take several minutes..."
 (cd "$HARNESS_DIR" && uv run prepare.py --num-shards 10)
 
-# --- Initialise shared discoveries file ---
+# --- Initialise shared knowledge files ---
+echo "research" > "$SHARED_DIR/mode.txt"
+echo "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$SHARED_DIR/mode.txt"
+echo "Created $SHARED_DIR/mode.txt (research mode)"
+
 if [ ! -f "$SHARED_DIR/discoveries.md" ]; then
   cat > "$SHARED_DIR/discoveries.md" << 'EOF'
 # Shared Discoveries
@@ -58,6 +62,15 @@ val_bpb: (run baseline to establish — see results.tsv in each agent workspace)
 EOF
   echo "Created $SHARED_DIR/discoveries.md"
 fi
+
+for f in anomalies.md moonshot-ideas.md paper-ideas.md midnight-reflections.md watchdog-log.md morning-queue.md leisure-handoff.md; do
+  if [ ! -f "$SHARED_DIR/$f" ]; then
+    echo "# $f" > "$SHARED_DIR/$f"
+    echo "Created $SHARED_DIR/$f"
+  fi
+done
+
+echo "0" > "$SHARED_DIR/watchdog-full-check.txt"
 
 # --- Done ---
 echo ""

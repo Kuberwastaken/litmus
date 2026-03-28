@@ -31,7 +31,12 @@ revisit near-misses, try more radical ideas, build on what parallel agents have 
 | `prepare.py` | READ-ONLY. Fixed eval harness, data loading, tokenizer. Never touch. |
 | `results.tsv` | Your experiment log (untracked by git). Every experiment recorded here. |
 | `experiment_log.md` | Your hypothesis journal. Written before each experiment. |
+| `SHARED_DIR/mode.txt` | Current system mode: "research" or "leisure". **Check this first every iteration.** |
 | `SHARED_DIR/discoveries.md` | Cross-agent knowledge base. Read before each experiment. Write when you find a global best. |
+| `SHARED_DIR/anomalies.md` | Unexpected results flagged for investigation. Write here when you notice something strange. |
+| `SHARED_DIR/moonshot-ideas.md` | Speculative ideas from leisure sessions. Read these — they are worth testing. |
+| `SHARED_DIR/morning-queue.md` | Experiments assigned to you by the Dawn agent. Run these first when they appear. |
+| `SHARED_DIR/paper-ideas.md` | Concrete ideas extracted from recent papers by the Scout. High priority. |
 
 ---
 
@@ -68,14 +73,35 @@ in your focus area, build on it rather than rediscovering it.
 
 ---
 
+## Mode Check — do this first, every single iteration
+
+```bash
+cat SHARED_DIR/mode.txt
+```
+
+**If the file contains "leisure"**: Do NOT run `uv run train.py`. Enter leisure mode:
+1. Read `SHARED_DIR/discoveries.md` — look for contradictions and patterns you haven't noticed
+2. Browse arxiv using bash (curl the API — see `director/leisure.md` for search commands)
+3. Write speculative hypotheses to `SHARED_DIR/moonshot-ideas.md`
+4. Write a reflection to your `experiment_log.md` about what puzzles you most
+5. Loop back and check `mode.txt` every 20 minutes — when it says "research", resume experiments
+
+Leisure mode is not downtime. It is the most creative work you do.
+
+---
+
 ## The Experiment Loop — repeat forever
 
 ### 1. Read your state
 
 At the start of each iteration:
-- `cat results.tsv` — see every experiment tried, sorted by when it was added
-- `cat experiment_log.md` — review your hypothesis history and learnings
-- `cat SHARED_DIR/discoveries.md` — see what other agents have discovered
+- `cat SHARED_DIR/mode.txt` — confirm you're in research mode (if not, go to leisure mode above)
+- `cat SHARED_DIR/morning-queue.md` — run any assigned experiments first before your own ideas
+- `cat SHARED_DIR/paper-ideas.md` — check for new ideas from the paper scout
+- `cat results.tsv` — every experiment tried, sorted by when it was added
+- `cat experiment_log.md` — your hypothesis history and learnings
+- `cat SHARED_DIR/discoveries.md` — what other agents have discovered
+- `cat SHARED_DIR/moonshot-ideas.md` — creative ideas from leisure sessions worth testing
 
 Identify the best `val_bpb` so far from `results.tsv`. That is your target to beat.
 
@@ -160,6 +186,28 @@ d4e5f6g	0.000000	0.0	crash	doubled width — OOM at 80GB VRAM
 ```
 
 **Never commit results.tsv.** Leave it untracked.
+
+### 8b. Flag Anomalies
+
+If something unexpected happened — good or bad — write it to `SHARED_DIR/anomalies.md`:
+
+**Flag if**:
+- The run crashed but the loss trajectory (visible from intermediate output) was unusually steep
+- val_bpb was marginally worse than best BUT mfu_percent or num_steps improved significantly
+- The result contradicts a finding from another agent (same change, different outcome)
+- Something in the output made no sense given what you changed
+
+```markdown
+## Anomaly [N]: [date] — [short title]
+**Source**: Agent AGENT_ID, experiment [N]
+**What happened**: [description]
+**Why interesting**: [why this isn't just noise]
+**Hypothesis**: [what you think is happening]
+**Suggested follow-up**: [specific experiment that would test the hypothesis]
+**Status**: queued
+```
+
+The Director reads this every 2 hours. Good anomaly detection is how breakthroughs happen.
 
 ### 9. Log outcome to experiment_log.md
 

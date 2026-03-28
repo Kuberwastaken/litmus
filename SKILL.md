@@ -1,6 +1,6 @@
 ---
 name: litmus
-description: "Spawn parallel autonomous ML research subagents that experiment overnight directly within OpenClaw. Each subagent independently modifies a training script, runs 5-minute GPU experiments, evaluates val_bpb, and loops — all natively managed by OpenClaw's session system. Use when: (1) user wants to start ML experiments / autoresearch / run overnight research, (2) check research agent status or progress, (3) view experiment results or leaderboard, (4) stop or steer a research agent, (5) set up autoresearch for the first time. NOT for: general coding, non-ML research, machines without GPU, or if data prep hasn't been run yet."
+description: "Parallel autonomous ML research agents with a built-in Director, paper scout, anomaly lab, and circadian rhythm — leisure mode midnight–6am for creative thinking and paper reading, research mode 6am–midnight for GPU experiments. Uses OpenClaw sessions_spawn, cron, steer, and heartbeats natively. Use when: (1) user wants to start / run / manage ML research agents overnight, (2) check agent status or experiment results, (3) view the leaderboard or morning digest, (4) steer or stop agents, (5) ask what agents are thinking about or exploring, (6) set up Litmus for the first time. NOT for: general coding, non-ML tasks, machines without GPU, or if data hasn't been prepared."
 metadata:
   {
     "openclaw":
@@ -14,13 +14,18 @@ metadata:
 
 # Litmus — Parallel Autonomous ML Research Agents
 
-Spawn multiple OpenClaw subagents that run ML experiments indefinitely in parallel. Modelled on
-Karpathy's autoresearch: each subagent modifies `train.py`, runs a fixed 5-minute GPU training
-budget, checks `val_bpb`, keeps improvements, reverts failures — and loops forever. Agents share
-discoveries so they build on each other in real time.
+Spawn multiple OpenClaw subagents that run ML experiments indefinitely in parallel. Each
+subagent modifies `train.py`, runs a fixed 5-minute GPU training budget, checks `val_bpb`,
+keeps improvements, reverts failures — and loops forever.
 
-All agents are **native OpenClaw subagents** — no external CLI processes. Managed with
-`sessions_spawn`, `subagents`, and `sessions_yield`.
+**Beyond autoresearch**: Litmus adds a Director layer running on cron — reviewing results every
+2 hours, steering agents, detecting anomalies, and scanning papers for new ideas. At midnight,
+agents enter **leisure mode**: they stop running experiments and spend 6 hours reading papers,
+noticing contradictions in their own results, and writing speculative hypotheses. At dawn, the
+best overnight ideas are queued as experiments. At 8am, a research digest lands in your chat.
+
+All agents are **native OpenClaw subagents** — no external CLI processes. Fully managed with
+`sessions_spawn`, `subagents`, `cron`, and `sessions_yield`.
 
 ---
 
@@ -89,6 +94,34 @@ sessions_yield message: "✅ 4 research agents spawned. Running overnight — I'
 | `regularization` | Weight decay, gradient clipping, softcap |
 | `tokenization` | Vocab size, sequence length, packing |
 
+### Step 3 — Start the Director Layer (cron jobs)
+
+After spawning workers, set up the automated Director:
+
+```bash
+bash ~/.litmus/scripts/setup-cron.sh --timezone "Your/Timezone"
+```
+
+This prints the 5 cron job definitions. Run each one:
+
+```
+cron action: "add" job: { "name": "litmus-director", ... }
+cron action: "add" job: { "name": "litmus-leisure", ... }
+cron action: "add" job: { "name": "litmus-dawn", ... }
+cron action: "add" job: { "name": "litmus-watchdog", ... }
+cron action: "add" job: { "name": "litmus-digest", ... }
+```
+
+What each cron does:
+
+| Job | Schedule | Role |
+|---|---|---|
+| `litmus-director` | Every 2h, 06:00–23:00 | Reviews results, steers workers, detects anomalies |
+| `litmus-leisure` | 03:00 daily | Switches agents to creative thinking mode |
+| `litmus-dawn` | 06:00 daily | Wakes agents, queues overnight ideas as experiments |
+| `litmus-watchdog` | Every 30 min | Detects stagnation, escape mode, alerts on crashes |
+| `litmus-digest` | 08:00 daily | Sends morning research briefing to your chat |
+
 ---
 
 ## Checking Agent Status
@@ -144,7 +177,48 @@ subagents action: "kill" target: "research-arch-1"
 
 ---
 
+## What Agents Are Thinking (Leisure Mode)
+
+To read what agents wrote during last night's leisure session:
+
+```bash
+bash command:"cat ~/.litmus/shared/midnight-reflections.md | tail -n 50"
+bash command:"cat ~/.litmus/shared/moonshot-ideas.md | tail -n 80"
+```
+
+To read this morning's queued experiments (from overnight ideas):
+
+```bash
+bash command:"cat ~/.litmus/shared/morning-queue.md"
+```
+
+To read the anomaly lab (unexpected results flagged for investigation):
+
+```bash
+bash command:"cat ~/.litmus/shared/anomalies.md"
+```
+
+---
+
+## Stopping the Director Cron Jobs
+
+```
+cron action: "update" jobId: "litmus-director" patch: { "enabled": false }
+cron action: "update" jobId: "litmus-leisure"  patch: { "enabled": false }
+cron action: "update" jobId: "litmus-dawn"     patch: { "enabled": false }
+cron action: "update" jobId: "litmus-watchdog" patch: { "enabled": false }
+cron action: "update" jobId: "litmus-digest"   patch: { "enabled": false }
+```
+
+---
+
 ## Auto-Notifications
+
+Litmus sends you a notification when:
+- A research agent achieves a new **global best** `val_bpb` — immediate heartbeat wake
+- The watchdog detects a **stagnation plateau** — velocity dropped to <20% of starting rate
+- A worker appears **dead** — no experiments logged in 25+ minutes
+- The **morning digest** is ready — 08:00 daily
 
 When a research agent achieves a new **global best** `val_bpb` across all agents, it sends an
 OpenClaw system event — you'll be notified on Telegram immediately without polling:
