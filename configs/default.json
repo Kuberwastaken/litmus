@@ -1,16 +1,53 @@
 {
   "baseDir": "~/.litmus",
-  "defaultAgents": 2,
-  "defaultTemplates": ["architecture", "optimizer"],
-  "timeBudgetSeconds": 300,
+
+  "schedule": {
+    "timezone": "UTC",
+    "leisureStart": "03:00",
+    "leisureEnd": "06:00",
+    "digestTime": "08:00",
+    "directorIntervalHours": 2,
+    "watchdogIntervalMinutes": 30
+  },
+
+  "compute": {
+    "agents": 2,
+    "timeBudgetSeconds": 300,
+    "gpuAssignment": "auto"
+  },
+
+  "research": {
+    "templates": ["architecture", "general"],
+    "focusAreas": [],
+    "avoidAreas": [],
+    "customGoal": ""
+  },
+
+  "leisure": {
+    "intensity": "standard",
+    "arxivSearchesPerSession": 3,
+    "papersPerSearch": 5,
+    "moonshotHypotheses": 5,
+    "contradictionAnalysis": true
+  },
+
+  "notifications": {
+    "onNewGlobalBest": true,
+    "onStagnation": false,
+    "onCrash": true,
+    "onLeisureComplete": false
+  },
+
+  "runtime": {
+    "mode": "subagents",
+    "claudeCodePath": "claude"
+  },
+
   "metric": {
     "name": "val_bpb",
     "lowerIsBetter": true
   },
-  "notifications": {
-    "onNewGlobalBest": true,
-    "onCrash": false
-  },
+
   "harness": {
     "repo": "https://github.com/karpathy/autoresearch",
     "numDataShards": 10

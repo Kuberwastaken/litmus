@@ -11,7 +11,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(dirname "$SCRIPT_DIR")"
 BASE_DIR="${LITMUS_BASE:-$HOME/.litmus}"
 SHARED_DIR="$BASE_DIR/shared"
-DIRECTOR_DIR="$REPO_DIR/director"
+REFERENCES_DIR="$REPO_DIR/references"
 TZ="${1:-UTC}"
 
 # Parse --timezone flag
@@ -24,7 +24,7 @@ done
 
 echo "=== Litmus Cron Setup ==="
 echo "Timezone: $TZ"
-echo "Director tasks: $DIRECTOR_DIR"
+echo "Director tasks: $REFERENCES_DIR"
 echo ""
 echo "Ask your OpenClaw agent to run these cron tool calls:"
 echo "(Or paste the JSON directly into the gateway API)"
@@ -32,7 +32,7 @@ echo ""
 
 # Read director task files and escape for JSON
 director_task() {
-  local file="$DIRECTOR_DIR/$1"
+  local file="$REFERENCES_DIR/$1"
   if [ -f "$file" ]; then
     # Read file content, escape for use as a JSON string value
     python3 -c "
@@ -59,7 +59,7 @@ cron action:"add" job:{
   "wakeMode": "now",
   "payload": {
     "kind": "agentTurn",
-    "message": "Run the Litmus Director cycle. Read $(cat $DIRECTOR_DIR/director.md | head -3 | tail -1). Full instructions in $DIRECTOR_DIR/director.md — read that file first."
+    "message": "Run the Litmus Director cycle. Read $(cat $REFERENCES_DIR/director.md | head -3 | tail -1). Full instructions in $REFERENCES_DIR/director.md — read that file first."
   },
   "delivery": { "mode": "none" }
 }
@@ -75,7 +75,7 @@ cron action:"add" job:{
   "wakeMode": "now",
   "payload": {
     "kind": "agentTurn",
-    "message": "Run the Litmus leisure session. Full instructions in $DIRECTOR_DIR/leisure.md — read that file first. Steer all workers into leisure mode, then begin the overnight thinking session."
+    "message": "Run the Litmus leisure session. Full instructions in $REFERENCES_DIR/leisure.md — read that file first. Steer all workers into leisure mode, then begin the overnight thinking session."
   },
   "delivery": { "mode": "none" }
 }
@@ -91,7 +91,7 @@ cron action:"add" job:{
   "wakeMode": "now",
   "payload": {
     "kind": "agentTurn",
-    "message": "Run the Litmus dawn session. Full instructions in $DIRECTOR_DIR/dawn.md — read that file first. Wake workers from leisure mode and queue overnight ideas."
+    "message": "Run the Litmus dawn session. Full instructions in $REFERENCES_DIR/dawn.md — read that file first. Wake workers from leisure mode and queue overnight ideas."
   },
   "delivery": { "mode": "none" }
 }
@@ -107,7 +107,7 @@ cron action:"add" job:{
   "wakeMode": "now",
   "payload": {
     "kind": "agentTurn",
-    "message": "Run the Litmus watchdog check. Full instructions in $DIRECTOR_DIR/watchdog.md — read that file first. Keep it under 3 minutes total."
+    "message": "Run the Litmus watchdog check. Full instructions in $REFERENCES_DIR/watchdog.md — read that file first. Keep it under 3 minutes total."
   },
   "delivery": { "mode": "none" }
 }
@@ -123,7 +123,7 @@ cron action:"add" job:{
   "wakeMode": "now",
   "payload": {
     "kind": "agentTurn",
-    "message": "Write and deliver the Litmus morning research digest. Full instructions in $DIRECTOR_DIR/digest.md — read that file first. Write for a researcher, not a sysadmin."
+    "message": "Write and deliver the Litmus morning research digest. Full instructions in $REFERENCES_DIR/digest.md — read that file first. Write for a researcher, not a sysadmin."
   },
   "delivery": {
     "mode": "announce",

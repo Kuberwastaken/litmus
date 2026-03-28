@@ -5,7 +5,8 @@
 #
 # Usage:
 #   bash prepare-agents.sh --agents 4 --templates architecture,optimizer,general,general
-#   bash prepare-agents.sh --agents 2 --templates general,general
+#   bash prepare-agents.sh --agents 2 --templates general,general --time-budget 300
+#   bash prepare-agents.sh --agents 3 --templates architecture,optimizer,general --runtime subagents
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -13,15 +14,19 @@ REPO_DIR="$(dirname "$SCRIPT_DIR")"
 BASE_DIR="${LITMUS_BASE:-$HOME/.litmus}"
 HARNESS_DIR="$BASE_DIR/harness"
 SHARED_DIR="$BASE_DIR/shared"
-TEMPLATES_DIR="$REPO_DIR/templates"
+TEMPLATES_DIR="$REPO_DIR/references/templates"
 
 NUM_AGENTS=2
 TEMPLATES_CSV="general,general"
+TIME_BUDGET=300
+RUNTIME="subagents"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --agents) NUM_AGENTS="$2"; shift 2 ;;
-    --templates) TEMPLATES_CSV="$2"; shift 2 ;;
+    --agents)      NUM_AGENTS="$2";    shift 2 ;;
+    --templates)   TEMPLATES_CSV="$2"; shift 2 ;;
+    --time-budget) TIME_BUDGET="$2";   shift 2 ;;
+    --runtime)     RUNTIME="$2";       shift 2 ;;
     *) echo "Unknown arg: $1"; exit 1 ;;
   esac
 done
@@ -36,8 +41,10 @@ else
 fi
 
 echo "=== Preparing $NUM_AGENTS research agent workspace(s) ==="
-echo "Templates: ${TEMPLATES[*]}"
-echo "GPUs available: $GPU_COUNT"
+echo "Templates:   ${TEMPLATES[*]}"
+echo "Time budget: ${TIME_BUDGET}s per experiment"
+echo "Runtime:     $RUNTIME"
+echo "GPUs:        $GPU_COUNT"
 echo ""
 
 AGENT_PATHS=()
@@ -89,9 +96,11 @@ for i in $(seq 1 "$NUM_AGENTS"); do
 <!-- TOTAL_AGENTS: $NUM_AGENTS -->
 <!-- RESEARCH_FOCUS: $TEMPLATE -->
 <!-- SHARED_DIR: $SHARED_DIR -->
-<!-- GPU_ID: $GPU_ID -->"
+<!-- GPU_ID: $GPU_ID -->
+<!-- TIME_BUDGET: $TIME_BUDGET -->
+<!-- RUNTIME: $RUNTIME -->"
 
-  PROGRAM_BASE="$(cat "$REPO_DIR/program.md")"
+  PROGRAM_BASE="$(cat "$REPO_DIR/references/program.md")"
 
   # Substitute placeholder comments with actual values
   PROGRAM_BASE="${PROGRAM_BASE//<!-- AGENT_ID: 1 -->/$CONFIG_HEADER}"
@@ -117,23 +126,45 @@ done
 echo ""
 echo "=== Agent workspaces ready ==="
 echo ""
-echo "Now ask your OpenClaw agent to spawn research subagents:"
-echo ""
-for i in $(seq 1 "$NUM_AGENTS"); do
-  TEMPLATE_IDX=$(( (i - 1) % ${#TEMPLATES[@]} ))
-  TEMPLATE="${TEMPLATES[$TEMPLATE_IDX]}"
-  case "$TEMPLATE" in
-    architecture)   SHORT="arch" ;;
-    optimizer)      SHORT="opt"  ;;
-    regularization) SHORT="reg"  ;;
-    tokenization)   SHORT="tok"  ;;
-    general)        SHORT="gen"  ;;
-    *)              SHORT="$TEMPLATE" ;;
-  esac
-  AGENT_ID="${SHORT}-${i}"
-  AGENT_DIR="$BASE_DIR/agents/$AGENT_ID"
-  echo "  sessions_spawn  task:\"Read program.md and run the research loop forever.\"  runtime:\"subagent\"  mode:\"session\"  agentId:\"research-$AGENT_ID\"  cwd:\"$AGENT_DIR\""
-done
 
-echo ""
-echo "Then: sessions_yield  message:\"Research agents started.\""
+if [ "$RUNTIME" = "claude-code" ]; then
+  echo "Spawn commands (Claude Code sessions):"
+  echo ""
+  for i in $(seq 1 "$NUM_AGENTS"); do
+    TEMPLATE_IDX=$(( (i - 1) % ${#TEMPLATES[@]} ))
+    TEMPLATE="${TEMPLATES[$TEMPLATE_IDX]}"
+    case "$TEMPLATE" in
+      architecture)   SHORT="arch" ;;
+      optimizer)      SHORT="opt"  ;;
+      regularization) SHORT="reg"  ;;
+      tokenization)   SHORT="tok"  ;;
+      general)        SHORT="gen"  ;;
+      *)              SHORT="$TEMPLATE" ;;
+    esac
+    AGENT_ID="${SHORT}-${i}"
+    AGENT_DIR="$BASE_DIR/agents/$AGENT_ID"
+    echo "  claude --session-id \"litmus-worker-$AGENT_ID\" --cwd \"$AGENT_DIR\" --print \"Read program.md and run the research loop forever.\" &"
+  done
+  echo ""
+  echo "Note: Claude Code agents are not managed by the subagents tool — use process management to monitor."
+else
+  echo "Spawn commands (OpenClaw native subagents):"
+  echo ""
+  for i in $(seq 1 "$NUM_AGENTS"); do
+    TEMPLATE_IDX=$(( (i - 1) % ${#TEMPLATES[@]} ))
+    TEMPLATE="${TEMPLATES[$TEMPLATE_IDX]}"
+    case "$TEMPLATE" in
+      architecture)   SHORT="arch" ;;
+      optimizer)      SHORT="opt"  ;;
+      regularization) SHORT="reg"  ;;
+      tokenization)   SHORT="tok"  ;;
+      general)        SHORT="gen"  ;;
+      *)              SHORT="$TEMPLATE" ;;
+    esac
+    AGENT_ID="${SHORT}-${i}"
+    AGENT_DIR="$BASE_DIR/agents/$AGENT_ID"
+    echo "  sessions_spawn  task:\"Read program.md and run the research loop forever.\"  runtime:\"subagent\"  mode:\"session\"  agentId:\"litmus-worker-$AGENT_ID\"  cwd:\"$AGENT_DIR\""
+  done
+  echo ""
+  echo "Then: sessions_yield  message:\"Research agents started.\""
+fi
