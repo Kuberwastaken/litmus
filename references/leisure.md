@@ -327,5 +327,8 @@ This file is read by Dawn at 06:00 and the Synthesizer at 04:00.
 - Do NOT stay in one area — breadth is the value of leisure
 - DO follow surprising threads: if something seems off, chase it
 - DO write structured YAML-frontmatter notes — the Synthesizer reads them at 04:00
+- DO use subdirectories within `notes/moonshots/` by topic when relevant:
+  `notes/moonshots/architecture/`, `notes/moonshots/optimizer/`, etc.
+  The Synthesizer reads recursively and groups notes by subtree for better synthesis
 - DO be honest about uncertainty: "I don't know why this happened" is valuable
 - DO write more than you think you need to — tomorrow's Synthesizer will read all of it

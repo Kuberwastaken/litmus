@@ -122,12 +122,16 @@ for agent_id, exps in by_agent.items():
 EOF
 ```
 
-**If a worker has ≥ 12 experiments without improvement**: trigger a **Compass Reset**.
+**If a worker has ≥ 6 experiments without improvement**: trigger a **Compass Reset**.
 
 ### Compass Reset Protocol
 
-A Compass Reset is not just "try something different." It is a structured pivot informed by what
-remains unexplored. Before steering the worker, do this analysis:
+A Compass Reset is not "try a different hyperparameter." It is a pivot to a fundamentally
+different approach — a different mountain to climb. Incremental tweaks to a stagnant approach
+are unlikely to help. The goal is to find a better region of the search space, not a better
+point in the current one.
+
+Before steering the worker, do this analysis:
 
 1. **Read the skills library** — list every validated technique:
    ```bash
@@ -163,23 +167,37 @@ for e in exps[-20:]:
    python3 -c "import json; d = json.load(open('SHARED_DIR/attempts/<best-hash>.json')); print(d)"
    ```
 
-5. **Compose the Compass Reset steer message**. Be concrete:
+5. **Check `SHARED_DIR/notes/_open-questions.md`** — are there unresolved contradictions or
+   untested hypotheses listed there that match this agent's focus area? These are ready-made
+   pivots with a research rationale.
+
+6. **Compose the Compass Reset steer message**. Be concrete. The message must specify a
+   fundamentally different approach — not a hyperparameter tweak:
 
    ```
    subagents action: "steer"
      target: "[stagnant-worker-agentId]"
      message: "COMPASS RESET — [N] experiments without improvement.
 
-   Here is what you have NOT tried that exists in the skills library:
+   You are in a local optimum. Stop refining what you have — it's time to find a better
+   mountain to climb.
+
+   What you have NOT tried that's in the skills library:
    - Skill: [name] — [brief description from skill file]
    - Skill: [name] — [brief description]
 
    Option A (recommended): Checkout commit [best-global-commit] from agent [other-agent].
-   That commit is the current global best. Build from there with [specific skill you haven't tried].
-   Command: git -C LAB_REPO show [hash]:train.py > train.py
+   That commit is the current global best. Build from there with [specific skill you haven't
+   tried]. Command: git -C LAB_REPO show [hash]:train.py > train.py
 
    Option B: Try the combination of [skill A] + [skill B]. Both are validated independently
    but have never been tested together. Your base should be your own best commit.
+
+   Open question from notes/_open-questions.md worth resolving: [relevant question if any]
+
+   IMPORTANT: Give your new direction at least 2 experiments before judging it. A single
+   failed attempt does not mean the direction is wrong — the first implementation is
+   rarely optimal. Only abandon the new direction if 3+ attempts in that direction all fail.
 
    Do not continue refining your current approach. Fundamental change required."
    ```
@@ -279,7 +297,7 @@ Mark anomalies as "assigned" in their note files.
 
 Only send if something noteworthy:
 - New global best since last Director run
-- A Compass Reset was triggered (worker stuck ≥ 12 experiments without improvement)
+- A Compass Reset was triggered (worker stuck ≥ 6 experiments without improvement)
 - A surprising anomaly detected
 
 ```bash

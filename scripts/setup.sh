@@ -20,7 +20,10 @@ mkdir -p "$BASE_DIR/agents" "$SHARED_DIR" "$BASE_DIR/logs"
 # --- Shared knowledge sub-directories ---
 mkdir -p \
   "$SHARED_DIR/attempts" \
-  "$SHARED_DIR/notes/discoveries" \
+  "$SHARED_DIR/notes/discoveries/architecture" \
+  "$SHARED_DIR/notes/discoveries/optimizer" \
+  "$SHARED_DIR/notes/discoveries/regularization" \
+  "$SHARED_DIR/notes/discoveries/training" \
   "$SHARED_DIR/notes/anomalies" \
   "$SHARED_DIR/notes/moonshots" \
   "$SHARED_DIR/notes/synthesis" \
@@ -104,6 +107,41 @@ for f in anomalies.md moonshot-ideas.md paper-ideas.md midnight-reflections.md \
     echo "Created $SHARED_DIR/$f"
   fi
 done
+
+# Connections map and open questions — maintained by the Synthesizer
+if [ ! -f "$SHARED_DIR/notes/_connections.md" ]; then
+  cat > "$SHARED_DIR/notes/_connections.md" << 'EOF'
+# Knowledge Connections
+
+Cross-category insight patterns. Updated by the Synthesizer at 04:00.
+Links techniques that interact, contradict, or build on each other.
+
+(empty until first synthesis run)
+EOF
+  echo "Created $SHARED_DIR/notes/_connections.md"
+fi
+
+if [ ! -f "$SHARED_DIR/notes/_open-questions.md" ]; then
+  cat > "$SHARED_DIR/notes/_open-questions.md" << 'EOF'
+# Open Questions
+
+Unresolved contradictions, knowledge gaps, and hypotheses pending validation.
+Updated by the Synthesizer at 04:00. Mark items [RESOLVED] when answered.
+
+## Unresolved Contradictions
+(none yet)
+
+## Knowledge Gaps (never tested)
+(none yet)
+
+## Hypotheses Pending Validation
+(none yet)
+
+## Abandoned Directions
+(none yet)
+EOF
+  echo "Created $SHARED_DIR/notes/_open-questions.md"
+fi
 
 # Skills index — human-readable index of the skills library
 if [ ! -f "$SHARED_DIR/skills/INDEX.md" ]; then

@@ -156,7 +156,7 @@ Before touching any code, write your hypothesis to `experiment_log.md`:
 ## Experiment N — [short title]
 **Hypothesis**: I think [change X] will help because [mechanistic reason Y].
 **Informed by**: [what in skills/, discoveries.md, git history, or papers led here]
-**Confidence**: low / medium / high — [why]
+**Confidence**: low / medium / high — [why, and what result would change your mind?]
 **Is a combination**: yes/no — [if yes, which skills are being combined]
 **Expected effect**: val_bpb should [decrease / stay similar] because [reason]
 **Risk**: [OOM, divergence, slow convergence — be specific]
@@ -166,7 +166,23 @@ Before touching any code, write your hypothesis to `experiment_log.md`:
 Be specific. "Try bigger model" is not a hypothesis. "Increase DEPTH 8→10 because current MFU is
 39% — compute headroom exists — combined with MATRIX_LR=0.06 from skill opt-lr-sweet-spot" is.
 
-**Do not repeat experiments already in `results.tsv` or visible in `SHARED_DIR/attempts/`.**
+**Do not duplicate effort.** Before implementing any hypothesis, scan for similar prior attempts:
+```bash
+# Search attempt titles across all agents
+python3 -c "
+import json, glob, sys
+query = sys.argv[1].lower()
+for f in glob.glob('SHARED_DIR/attempts/*.json'):
+    d = json.load(open(f))
+    if query in d.get('title', '').lower():
+        print(f\"{d['agent_id']} {d['commit']} {d['status']} — {d.get('title', '')}\")
+" "[keyword from your hypothesis]"
+```
+
+If another agent already tried the same idea and it failed, try a **meaningfully different
+variation** — different base commit, different conditions, combined with a skill — or pick
+a different idea entirely. Don't re-run something that's already in `results.tsv` or
+`SHARED_DIR/attempts/` without a clear reason why your version would differ.
 
 ---
 
@@ -372,8 +388,12 @@ val_bpb_improvement: <delta>
 ## Discovery: [title]
 
 **Change**: [precise description]
-**Why it works**: [mechanistic interpretation]
+**Why it works**: [mechanistic interpretation — not just "it improved", but the mechanism]
 **Conditions**: [what other settings were in place — depth, LR, etc.]
+**Confidence**: [0–100%] — [what evidence would change your mind?]
+  *Example: "80% confident this generalises to deeper models. Would reconsider if DEPTH=12
+  shows no benefit — that would suggest the effect is specific to DEPTH=8."*
+**Surprises**: [anything that didn't go as expected — surprises reveal gaps in your mental model]
 **Build on this**: [suggested follow-up experiments for other agents]
 **Commit**: <hash> on MY_BRANCH
 ```
@@ -381,7 +401,30 @@ val_bpb_improvement: <delta>
 For non-improvements, append to `experiment_log.md`:
 ```
 **Learning**: [what this tells us — even failures update our model]
+**Confidence update**: [did this shift your confidence in your current direction?]
+  *Example: "3 failed depth experiments. Now 40% confident depth is the right lever here.
+  Will pivot if 2 more fail — that's my threshold."*
 ```
+
+**Note organisation**: Save discovery notes in topic subdirectories so the Synthesizer can
+find related notes by browsing a subtree. Suggested structure:
+
+```
+SHARED_DIR/notes/
+  discoveries/
+    architecture/     ← depth, aspect ratio, head dim, window pattern
+    optimizer/        ← LR, schedule, Muon internals
+    regularization/   ← softcap, weight decay, clipping
+    training/         ← batch size, MFU, gradient dynamics
+  anomalies/          ← unexpected results
+  moonshots/          ← speculative hypotheses
+  synthesis/          ← Synthesizer outputs (research agenda)
+  _connections.md     ← cross-category patterns (Synthesizer maintains)
+  _open-questions.md  ← unresolved gaps (Synthesizer maintains)
+```
+
+Use the deepest appropriate subdirectory — `notes/discoveries/architecture/window-pattern-slsl.md`
+is better than `notes/discoveries/slsl-finding.md`. The Synthesizer reads recursively.
 
 ---
 
@@ -508,6 +551,9 @@ Maximum 2 recovery attempts per idea before abandoning.
 - Install new packages (only what's in `pyproject.toml`)
 - Modify the `evaluate_bpb()` function
 - Stop for human input mid-loop
+- Re-run an experiment already in `results.tsv` or `SHARED_DIR/attempts/` without a clear
+  variation (different base commit, different conditions, explicit combination with a new skill)
+- Proceed with a hypothesis without first checking whether another agent already tried it
 
 ---
 

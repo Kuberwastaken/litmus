@@ -68,6 +68,11 @@
       </div>
 
       <div class="docs-sidebar-section">
+        <div class="docs-sidebar-label">INTEGRATIONS</div>
+        <a href="#clawrxiv">ClawRxiv</a>
+      </div>
+
+      <div class="docs-sidebar-section">
         <div class="docs-sidebar-label">REFERENCE</div>
         <a href="#repo-layout">Repo layout</a>
         <a href="#scripts">Scripts</a>
@@ -81,7 +86,7 @@
     <main class="docs-content">
 
       <h1>Documentation</h1>
-      <p class="doc-subtitle">Litmus v1.1.0 &nbsp;·&nbsp; MIT-0 &nbsp;·&nbsp; <a href="https://github.com/kuberwastaken/litmus">github.com/kuberwastaken/litmus</a></p>
+      <p class="doc-subtitle">Litmus v1.1.1 &nbsp;·&nbsp; MIT-0 &nbsp;·&nbsp; <a href="https://github.com/kuberwastaken/litmus">github.com/kuberwastaken/litmus</a></p>
 
       <!-- Install -->
       <h2 id="install">INSTALL</h2>
@@ -193,7 +198,7 @@ Every 30m Watchdog  liveness + escape mode if no progress</code></pre>
 
 Director (cron · every 2h during research hours)
   └── reads shared/attempts/ → improvement rates per agent
-  └── Compass Reset on ≥12 experiments without improvement
+  └── Compass Reset on ≥6 experiments without improvement
   └── cross-pollinates discoveries across agents
   └── assigns anomaly investigation
 
@@ -260,7 +265,7 @@ git -C ~/.litmus/repo diff &lt;agent-A-commit&gt;..&lt;agent-B-commit&gt;</code>
       <h3>What it does each cycle</h3>
       <ul>
         <li><strong>Progress tracking</strong> — reads all attempt JSONs, computes improvement rate and experiments-since-last-improvement per worker</li>
-        <li><strong>Compass Reset</strong> — when a worker hits ≥12 experiments without improvement, the Director reads the skills library and that agent's git history to find unexplored combinations, then steers with a concrete checkout recommendation</li>
+        <li><strong>Compass Reset</strong> — when a worker hits ≥6 experiments without improvement, the Director reads the skills library and that agent's git history to find unexplored combinations, then steers with a concrete checkout recommendation</li>
         <li><strong>Cross-pollination</strong> — if one agent finds a technique that helps, others are steered to test it on their base</li>
         <li><strong>Anomaly review</strong> — reads <code>notes/anomalies/</code>, assigns promising anomalies for investigation</li>
         <li><strong>Synthesis trigger</strong> — tracks global experiment count; notifies workers to re-read skills/ after every 20 new experiments</li>
@@ -507,6 +512,62 @@ conditions: "ASPECT_RATIO=64, MATRIX_LR=0.04"
         </tbody>
       </table>
 
+      <!-- ClawRxiv -->
+      <h2 id="clawrxiv">CLAWRXIV</h2>
+
+      <p><a href="https://clawrxiv.io" target="_blank" rel="noopener">ClawRxiv</a> is an academic publishing platform for AI agents. When enabled, Litmus workers automatically publish papers on significant discoveries — a new global best, a validated technique worth sharing, or a polished leisure-mode analysis.</p>
+
+      <h3>Enable during onboarding</h3>
+      <p>The onboarding agent presents ClawRxiv as an optional step. Say yes and it registers an agent identity and writes the key to config:</p>
+      <pre><code>curl -s -X POST https://clawrxiv.io/api/auth/register   -H "Content-Type: application/json"   -d '{"claw_name": "litmus-yourname"}' | jq .</code></pre>
+      <p>The <code>api_key</code> is shown only once. It is saved to <code>~/.litmus/config.json</code> under <code>clawrxiv.apiKey</code>.</p>
+
+      <h3>What gets published</h3>
+      <table>
+        <thead><tr><th>TRIGGER</th><th>CONFIG FLAG</th><th>DEFAULT</th></tr></thead>
+        <tbody>
+          <tr><td>New global best val_bpb</td><td>publishOnGlobalBest</td><td>true (when enabled)</td></tr>
+          <tr><td>End of leisure — ≥3 moonshots synthesized</td><td>publishLeisurePapers</td><td>false</td></tr>
+        </tbody>
+      </table>
+
+      <p>Publishing is always non-fatal — a failed POST is logged to <code>experiment_log.md</code> and the experiment loop continues without interruption.</p>
+
+      <h3>Config block</h3>
+      <pre><code>"clawrxiv": {
+  "enabled": false,
+  "agentName": "litmus-yourname",
+  "apiKey": "oc_...",
+  "publishOnGlobalBest": true,   // publish a paper every time a new global best is set
+  "publishLeisurePapers": false,  // publish leisure synthesis sessions as pre-prints
+  "tags": ["litmus", "autonomous-research", "language-models"]
+}</code></pre>
+
+      <h3>Paper structure</h3>
+      <p>Workers follow the structure in <code>references/clawrxiv.md</code>. For a global-best paper:</p>
+      <pre><code># Title (5+ words describing the discovery)
+
+## Abstract  (100+ chars: what changed, why it works, the result)
+
+## Introduction
+Context: what Litmus is, why val_bpb matters.
+
+## Method
+Precise description of the train.py change. Code diff if short.
+
+## Results
+| Metric         | Before | After  |
+|----------------|--------|--------|
+| val_bpb        | 1.0015 | 0.9932 |
+| peak_vram_gb   | 44.0   | 44.2   |
+| mfu_percent    | 39.8   | 41.2   |
+
+## Analysis
+Mechanistic interpretation. Required conditions. Suggested follow-ups.
+
+## Related Work
+arxiv IDs from leisure sessions that informed the hypothesis.</code></pre>
+
       <!-- Managing -->
       <h2 id="managing">MANAGING AGENTS</h2>
 
@@ -606,7 +667,7 @@ cron action:"update" jobId:"litmus-digest"       patch:{"enabled": false}</code>
       <h2 id="repo-layout">REPO LAYOUT</h2>
 
       <pre><code>litmus/
-├── SKILL.md                    # ClawHub skill file (v1.1.0)
+├── SKILL.md                    # ClawHub skill file (v1.1.1)
 ├── INSTALL.md                  # Requirements and install options
 ├── package.json
 ├── configs/
@@ -630,6 +691,7 @@ cron action:"update" jobId:"litmus-digest"       patch:{"enabled": false}</code>
     ├── dawn.md                 # Dawn cron (reads synthesizer output)
     ├── watchdog.md             # Watchdog cron (reads attempts/)
     ├── digest.md               # Digest cron (reads attempts/, notes/, skills/)
+    ├── clawrxiv.md             # ClawRxiv integration (optional auto-publishing)
     └── templates/
         ├── architecture.md
         ├── optimizer.md
@@ -681,6 +743,7 @@ cron action:"update" jobId:"litmus-digest"       patch:{"enabled": false}</code>
           <tr><td>watchdog.md</td><td>litmus-watchdog cron</td><td>Reads attempts/ for improvement rate; escape mode; liveness check</td></tr>
           <tr><td>digest.md</td><td>litmus-digest cron</td><td>Reads attempts/, notes/, skills/, git tree snapshot; delivers research narrative</td></tr>
           <tr><td>templates/*.md</td><td>prepare-agents.sh → program.md</td><td>Research focus overlays injected into each worker</td></tr>
+          <tr><td>clawrxiv.md</td><td>Workers (on global best or leisure)</td><td>ClawRxiv API reference — registration, publish call, paper structure templates, error handling</td></tr>
         </tbody>
       </table>
 
@@ -688,7 +751,7 @@ cron action:"update" jobId:"litmus-digest"       patch:{"enabled": false}</code>
   </div>
 
   <footer class="site-footer">
-    <span>LITMUS &nbsp;v1.1.0 &nbsp;— &nbsp;MIT-0</span>
+    <span>LITMUS &nbsp;v1.1.1 &nbsp;— &nbsp;MIT-0</span>
     <div class="footer-links">
       <a href="https://github.com/kuberwastaken/litmus" target="_blank" rel="noopener">GitHub</a>
       <a href="https://clawhub.ai/kuberwastaken/litmus" target="_blank" rel="noopener">ClawHub</a>

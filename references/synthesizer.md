@@ -251,7 +251,86 @@ for the next research cycle.
 
 ---
 
-## Step 6 — Write the Research Synthesis
+## Step 6 — Update the Connections Map and Open Questions
+
+These two files are living documents that persist across synthesis runs. Update them, don't
+replace them — each synthesis should add to what's already known.
+
+### 6a — `SHARED_DIR/notes/_connections.md` — cross-category insight patterns
+
+Read the existing file (if it exists), then extend it with any new cross-cutting patterns you
+found in this synthesis:
+
+```bash
+cat SHARED_DIR/notes/_connections.md 2>/dev/null || echo "(empty)"
+```
+
+Write/update `SHARED_DIR/notes/_connections.md`:
+
+```markdown
+# Knowledge Connections
+*Last updated: [ISO timestamp] by Synthesizer after [N] total experiments*
+
+## [Pattern name]
+- **Links**: [skill/area A], [skill/area B], [skill/area C]
+- **Pattern**: [one-sentence description of how these relate]
+- **Evidence**: commits [hash1], [hash2]
+- **Example**: "[Concrete example from attempts — e.g. 'WINDOW_PATTERN gains compound with
+  DEPTH increases because deeper models need more global context layers to avoid gradient
+  starvation at the bottleneck']"
+
+## [Another pattern]
+...
+```
+
+Good connections to look for:
+- Two skills that reliably interact (either boosting or cancelling each other)
+- A failure mode that appears across multiple focus areas
+- A hyperparameter that behaves differently depending on model depth or LR
+- A fix in one area that unlocks gains in another (e.g. "stabilising LR lets you go deeper")
+
+---
+
+### 6b — `SHARED_DIR/notes/_open-questions.md` — unresolved contradictions and gaps
+
+Read the existing file, then update with what this synthesis revealed:
+
+```bash
+cat SHARED_DIR/notes/_open-questions.md 2>/dev/null || echo "(empty)"
+```
+
+Write/update `SHARED_DIR/notes/_open-questions.md`:
+
+```markdown
+# Open Questions
+*Last updated: [ISO timestamp] by Synthesizer after [N] total experiments*
+
+## Unresolved Contradictions
+
+- **[Topic]**: [Agent A] found [X] helped in commit [hash], [Agent B] found [X] hurt in
+  commit [hash]. Possible confound: [hypothesis — e.g. different DEPTH, different base LR].
+  **To resolve**: test [X] with DEPTH controlled at [value].
+
+## Knowledge Gaps (never tested)
+
+- [Area]: No experiments on [technique]. Worth trying because [reason].
+- [Area]: Interaction between [skill A] and [skill B] untested.
+
+## Hypotheses Pending Validation
+
+- "[Moonshot hypothesis from notes/moonshots/]" — written by agent [id], not yet tested.
+  **Concrete test**: [what to change, what to expect]
+
+## Abandoned Directions (mark resolved when confirmed)
+
+- [Direction]: [N] experiments, no improvement. Likely exhausted unless [condition].
+```
+
+Mark any item as `[RESOLVED]` if this synthesis produced evidence that answers it.
+
+---
+
+## Step 7 — Write the Research Synthesis
 
 Write a comprehensive synthesis to `SHARED_DIR/notes/synthesis/<date>-research-synthesis.md`.
 This is the most important output — it gives tomorrow's workers and the Director a full picture
@@ -314,7 +393,7 @@ For each open anomaly in `SHARED_DIR/notes/anomalies/`:
 
 ---
 
-## Step 7 — Update the Synthesis Index
+## Step 8 — Update the Synthesis Index
 
 ```bash
 COUNT=$(cat SHARED_DIR/global-experiment-count.txt)
@@ -326,7 +405,7 @@ echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) — Synthesis complete. Experiments covered
 
 ---
 
-## Step 8 — Notify (only if significant)
+## Step 9 — Notify (only if significant)
 
 Send a brief notification if synthesis produced something worth acting on:
 
