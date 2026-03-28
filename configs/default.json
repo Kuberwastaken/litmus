@@ -1,0 +1,18 @@
+{
+  "baseDir": "~/.litmus",
+  "defaultAgents": 2,
+  "defaultTemplates": ["architecture", "optimizer"],
+  "timeBudgetSeconds": 300,
+  "metric": {
+    "name": "val_bpb",
+    "lowerIsBetter": true
+  },
+  "notifications": {
+    "onNewGlobalBest": true,
+    "onCrash": false
+  },
+  "harness": {
+    "repo": "https://github.com/karpathy/autoresearch",
+    "numDataShards": 10
+  }
+}
