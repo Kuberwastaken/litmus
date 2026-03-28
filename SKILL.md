@@ -1,7 +1,7 @@
 ---
 name: litmus
-version: 0.1.0
-description: "Parallel autonomous ML research agents with a built-in Director, circadian rhythm (leisure 03:00–06:00 for paper reading and creative thinking; research mode the rest of the day), anomaly detection lab, and morning digest. Uses OpenClaw sessions_spawn, cron, and steer natively — no external CLI processes. Use when: (1) start or run ML research agents overnight, (2) check agent status or experiment results, (3) view leaderboard or morning digest, (4) steer or stop agents, (5) ask what agents discovered or are exploring, (6) set up Litmus for the first time. NOT for: general coding, non-ML tasks, or machines without a GPU."
+version: 1.1.0
+description: "Parallel autonomous ML research agents with a Director, git worktrees for per-agent experiment branches, a Skills library for validated technique reuse, a Synthesizer that distills collective knowledge overnight, and circadian rhythm (leisure 03:00–06:00 for paper reading and creative thinking). Uses OpenClaw sessions_spawn, cron, and steer natively. Use when: (1) start or run ML research agents overnight, (2) check agent status or experiment results, (3) view leaderboard or morning digest, (4) steer or stop agents, (5) ask what agents discovered or are exploring, (6) set up Litmus for the first time. NOT for: general coding, non-ML tasks, or machines without a GPU."
 homepage: https://github.com/kuberwastaken/litmus
 source: https://github.com/kuberwastaken/litmus
 license: MIT-0
@@ -10,7 +10,7 @@ metadata:
   openclaw:
     emoji: "🔬"
     requires:
-      bins: ["uv", "git"]
+      bins: ["uv", "git", "python3"]
     recommends:
       bins: ["nvidia-smi"]
     os: [linux, darwin]
@@ -19,14 +19,25 @@ metadata:
 
 # Litmus — Parallel Autonomous ML Research Agents
 
-Litmus spawns multiple OpenClaw subagents that experiment on your GPU overnight. Each modifies
-`train.py`, runs a fixed 5-minute training budget, checks `val_bpb`, keeps improvements, reverts
-failures — and loops forever.
+Litmus spawns multiple OpenClaw subagents that experiment on your GPU overnight. Each runs on its
+own **git branch** in a shared lab repository — every experiment is a commit, agents can read
+each other's code, cherry-pick breakthroughs, and build on the global best at any time.
 
-**What makes it more than autoresearch**: a Director runs on cron every 2 hours to steer workers,
-detect anomalies, and scan papers. At 03:00, workers enter **leisure mode** — 3 hours of reading
-papers, noticing contradictions, writing speculative hypotheses. At 06:00, the best ideas are
-queued as experiments. At 08:00, a research narrative lands in your chat.
+Validated techniques accumulate in a **Skills library** (`~/.litmus/shared/skills/`). A
+**Synthesizer** runs at 04:00 to distill collective knowledge into skills and write a research
+agenda for the next day. A **Director** runs every 2 hours to steer workers, trigger **Compass
+Resets** on stagnation, and orchestrate cross-agent knowledge transfer.
+
+**What makes it more than autoresearch**:
+- Git worktrees: agents share one repo, each on their own branch — full experiment history,
+  cherry-pick, and cross-agent code inspection via `git -C ~/.litmus/repo log --all`
+- Skills library: validated techniques persist and compound — agents don't re-discover wins
+- Synthesizer: distills all overnight notes into reusable skills and a research agenda
+- Compass Reset: Director detects stagnation and forces structured pivots using the skills gap
+- Two-phase experiment budget: quick 90-second check before committing to a full run
+- Structured attempt records: JSON per experiment in `shared/attempts/` for rich analytics
+- Leisure mode (03:00–06:00): workers read papers, write moonshot hypotheses, identify gaps
+- Morning digest: research narrative delivered to your chat at 08:00
 
 Everything is a native OpenClaw subagent. No external processes, no PID files.
 
@@ -45,27 +56,30 @@ git clone https://github.com/kuberwastaken/litmus ~/.litmus
 bash ~/.litmus/scripts/setup.sh
 ```
 
-Clones Karpathy's training harness, installs Python deps via `uv`, downloads ~1 GB of training
-data. Wait for it to finish.
+Clones Karpathy's training harness, builds the shared lab git repo at `~/.litmus/repo/`,
+installs Python deps via `uv`, downloads ~1 GB of training data. Wait for it to finish.
 
 ---
 
 ## Starting Research
 
-### 1 — Prepare workspaces
+### 1 — Prepare workspaces (creates git worktrees)
 
 ```bash
 bash {baseDir}/scripts/prepare-agents.sh --agents 4 --templates architecture,optimizer,general,general
 ```
 
-Creates isolated working directories under `~/.litmus/agents/`, each with an injected `program.md`.
+Creates git worktrees under `~/.litmus/agents/`, each on its own branch in `~/.litmus/repo/`.
+The shared lab git repo means every agent's experiments are immediately visible to all others:
+```bash
+git -C ~/.litmus/repo log --all --oneline --graph
+```
 
 ### 2 — Spawn research subagents
 
 ```
 sessions_spawn
-  task: "You are autonomous ML research agent 1 of 4. Read program.md and begin the research
-         loop immediately. Loop forever."
+  task: "Read program.md in your current directory and run the research loop forever."
   runtime: "subagent"
   mode: "session"
   agentId: "litmus-worker-arch-1"
@@ -86,34 +100,47 @@ Full template details: `{baseDir}/references/templates/`
 bash {baseDir}/scripts/setup-cron.sh --timezone "Your/Timezone"
 ```
 
-Registers 5 cron jobs (see below). Review the output and run each `cron add` call.
+Registers 6 cron jobs:
 
 | Cron | Schedule | Role |
 |---|---|---|
-| `litmus-director` | Every 2h, 06:00–03:00 | Reviews results, steers workers, anomaly detection |
-| `litmus-leisure` | 03:00 daily | Switches workers to paper-reading / thinking mode |
-| `litmus-dawn` | 06:00 daily | Wakes workers, queues overnight ideas as experiments |
-| `litmus-watchdog` | Every 30 min | Stagnation detection, hung worker alerts |
+| `litmus-director` | Every 2h, 06:00–03:00 | Reviews results, steers workers, Compass Reset on stagnation |
+| `litmus-leisure` | 03:00 daily | Switches workers to paper-reading / creative thinking mode |
+| `litmus-synthesizer` | 04:00 daily | Distills notes into skills library, writes research agenda |
+| `litmus-dawn` | 06:00 daily | Wakes workers, queues synthesizer's priority experiments |
+| `litmus-watchdog` | Every 30 min | Liveness check, escape mode on zero improvements |
 | `litmus-digest` | 08:00 daily | Morning research narrative delivered to your chat |
 
 ---
 
 ## Managing Agents
 
-**Status** (experiment counts, best val_bpb per worker):
+**Status** (experiment counts, best val_bpb, git tree):
 ```bash
 bash {baseDir}/scripts/status.sh
 ```
 
-**Leaderboard** (cross-agent top results):
+**Leaderboard** (cross-agent, from shared/attempts/ JSON):
 ```bash
 bash {baseDir}/scripts/results.sh --top 10
+bash {baseDir}/scripts/results.sh --agent arch-1  # single agent
+```
+
+**Full lab git history** (all agents' experiments as a tree):
+```bash
+git -C ~/.litmus/repo log --all --oneline --graph
+```
+
+**Inspect any experiment**:
+```bash
+git -C ~/.litmus/repo show <commit-hash>  # see what changed
+cat ~/.litmus/shared/attempts/<hash>.json  # see the metrics
 ```
 
 **Steer** (redirect mid-run, no restart):
 ```
 subagents action: "steer"  target: "litmus-worker-arch-1"
-  message: "Stop refining depth. Focus on WINDOW_PATTERN — SLSL and LSLS haven't been tried."
+  message: "Stop refining depth. Checkout the best commit from opt-2 and combine their LR with DEPTH=10."
 ```
 
 **Stop**:
@@ -121,37 +148,32 @@ subagents action: "steer"  target: "litmus-worker-arch-1"
 subagents action: "kill"  target: "all"
 ```
 
-**Stop Director cron jobs**:
-```
-cron action: "update"  jobId: "litmus-director"  patch: { "enabled": false }
-```
-(repeat for `litmus-leisure`, `litmus-dawn`, `litmus-watchdog`, `litmus-digest`)
-
 ---
 
 ## What Agents Write Overnight
 
-| File | Contents |
+| Path | Contents |
 |---|---|
-| `~/.litmus/shared/discoveries.md` | Confirmed improvements with mechanistic explanation |
-| `~/.litmus/shared/anomalies.md` | Unexpected results flagged for investigation |
-| `~/.litmus/shared/moonshot-ideas.md` | Speculative hypotheses from leisure sessions |
-| `~/.litmus/shared/morning-queue.md` | Today's assigned experiments from overnight thinking |
-| `~/.litmus/shared/midnight-reflections.md` | Leisure agent's nightly research narrative |
-
-Read any of these with `bash command: "cat ~/.litmus/shared/<file>"`.
+| `~/.litmus/shared/attempts/<hash>.json` | Structured record for every experiment (agent, val_bpb, status, title) |
+| `~/.litmus/shared/skills/<name>.md` | Validated reusable techniques with YAML frontmatter |
+| `~/.litmus/shared/notes/discoveries/` | Per-improvement discovery notes |
+| `~/.litmus/shared/notes/anomalies/` | Unexpected result notes |
+| `~/.litmus/shared/notes/moonshots/` | Speculative hypotheses from leisure |
+| `~/.litmus/shared/notes/synthesis/` | Synthesizer's research agenda and combination matrix |
+| `~/.litmus/shared/discoveries.md` | Cross-agent knowledge base (flat, for quick reading) |
+| `~/.litmus/shared/midnight-reflections.md` | Leisure agent's nightly narrative |
+| `~/.litmus/repo/` (git) | All experiment commits across all agents on their branches |
 
 ---
 
 ## Reference Files
 
-These are loaded by cron agents and workers — you can read them for full details:
-
-- `{baseDir}/references/onboarding.md` — first-time setup conversation instructions
-- `{baseDir}/references/program.md` — worker agent loop instructions
-- `{baseDir}/references/director.md` — Director cron task
-- `{baseDir}/references/leisure.md` — Leisure mode cron task
-- `{baseDir}/references/dawn.md` — Dawn cron task
-- `{baseDir}/references/watchdog.md` — Watchdog cron task
-- `{baseDir}/references/digest.md` — Morning digest cron task
+- `{baseDir}/references/onboarding.md` — first-time setup conversation
+- `{baseDir}/references/program.md` — worker agent loop (git-aware, skills-reading, two-phase budget)
+- `{baseDir}/references/director.md` — Director cron (Compass Reset, cross-pollination)
+- `{baseDir}/references/leisure.md` — Leisure mode (paper reading, structured notes, skill extraction)
+- `{baseDir}/references/synthesizer.md` — Synthesizer cron (knowledge distillation, skills library)
+- `{baseDir}/references/dawn.md` — Dawn cron (wake workers, queue experiments)
+- `{baseDir}/references/watchdog.md` — Watchdog cron (liveness, escape mode)
+- `{baseDir}/references/digest.md` — Morning digest (research narrative)
 - `{baseDir}/references/templates/` — Research focus templates

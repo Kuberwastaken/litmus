@@ -17,9 +17,33 @@ If "leisure" — only do Check 4 (worker liveness). Skip all experiment checks.
 
 ---
 
-## Check 2 — Improvement Rate (global)
+## Check 2 — Improvement Rate (global, from structured attempts)
 
-Read all `results.tsv` files. Compute: experiments in the last hour, improvements in the last hour.
+Read recent attempt records to compute improvement rate:
+
+```bash
+python3 - << 'EOF'
+import json, glob
+from datetime import datetime, timezone, timedelta
+
+now = datetime.now(timezone.utc)
+one_hour_ago = now - timedelta(hours=1)
+
+attempts = []
+for f in glob.glob('SHARED_DIR/attempts/*.json'):
+    try:
+        d = json.load(open(f))
+        ts = datetime.fromisoformat(d['timestamp'].replace('Z', '+00:00'))
+        if ts > one_hour_ago and d['val_bpb'] > 0:
+            attempts.append(d)
+    except: pass
+
+total = len(attempts)
+improved = sum(1 for a in attempts if a['status'] == 'improved')
+print(f"Last hour: {total} experiments, {improved} improvements")
+print(f"ESCAPE_NEEDED={'true' if total > 10 and improved == 0 else 'false'}")
+EOF
+```
 
 **If zero improvements in the last hour AND more than 10 experiments run:**
 
@@ -29,8 +53,9 @@ Read all `results.tsv` files. Compute: experiments in the last hour, improvement
 subagents action: "steer"
   target: "[each worker]"
   message: "ESCAPE MODE: No improvements in the last hour across all agents. Stop refining.
-    Try something you haven't tried: the most different idea from anything in results.tsv.
-    High risk is acceptable right now — we need variance, not optimisation."
+    Read SHARED_DIR/skills/ — find a skill you haven't combined with anything yet.
+    Or: check git -C LAB_REPO log --all --oneline and read the best commit from another agent.
+    Build from their best commit. High risk is acceptable right now — we need variance."
 ```
 
 Write to `SHARED_DIR/watchdog-log.md`:
@@ -42,34 +67,46 @@ Write to `SHARED_DIR/watchdog-log.md`:
 
 ## Check 3 — Worker Experiment Rate
 
-For each worker, check when the last experiment was logged in `results.tsv`.
-
-**If a worker's last experiment was >25 minutes ago** (they should be doing ~12/hr):
-
-This worker is likely:
-- Stuck in a very long training run (possible infinite loop or hang)
-- Crashed and not recovering
-- In leisure mode when it shouldn't be
-
-Action:
+For each worker, find their most recent attempt:
 ```bash
-# Check worker log for clues
-tail -n 20 ~/.litmus/logs/agent-[N].log 2>/dev/null || echo "no log"
+python3 - << 'EOF'
+import json, glob
+from datetime import datetime, timezone, timedelta
+
+now = datetime.now(timezone.utc)
+cutoff = now - timedelta(minutes=25)
+
+by_agent = {}
+for f in glob.glob('SHARED_DIR/attempts/*.json'):
+    try:
+        d = json.load(open(f))
+        agent = d['agent_id']
+        ts = datetime.fromisoformat(d['timestamp'].replace('Z', '+00:00'))
+        if agent not in by_agent or ts > by_agent[agent][1]:
+            by_agent[agent] = (d, ts)
+    except: pass
+
+for agent, (attempt, ts) in by_agent.items():
+    minutes_ago = (now - ts).total_seconds() / 60
+    slow = 'SLOW' if minutes_ago > 25 else 'ok'
+    print(f"{slow} {agent}: last attempt {minutes_ago:.0f} min ago ({attempt['commit']})")
+EOF
 ```
 
-If the worker appears stuck:
+**If a worker's last attempt was > 25 minutes ago** (expected rate: ~12 per hour):
+
 ```
 subagents action: "steer"
-  target: "[worker]"
-  message: "Watchdog check: you haven't logged an experiment in 25+ minutes.
-    If a training run is hanging, kill it with: pkill -f train.py
-    Then log it as a crash (0.000000 val_bpb, status: crash) and continue with the next idea.
-    If you're stuck debugging, abandon the current idea and move on."
+  target: "[slow-worker]"
+  message: "Watchdog check: no attempt record logged in 25+ minutes.
+    If a training run is hanging, kill it: pkill -f train.py
+    Write the attempt JSON manually with status='crash' and val_bpb=0.
+    Then continue with the next idea."
 ```
 
 Log to `SHARED_DIR/watchdog-log.md`:
 ```
-[timestamp] SLOW WORKER: [agent-id] — last experiment [N] minutes ago — steer sent
+[timestamp] SLOW WORKER: [agent-id] — last attempt [N] min ago — steer sent
 ```
 
 ---
@@ -80,11 +117,14 @@ Log to `SHARED_DIR/watchdog-log.md`:
 subagents action: "list"
 ```
 
-Count active workers. If fewer active workers than expected (check `SHARED_DIR/worker-count.txt`):
-
-Send alert:
+Count active workers. Compare to `SHARED_DIR/worker-count.txt`:
 ```bash
-openclaw system event --text "⚠️ Litmus watchdog: [N] workers active, expected [M]. A research agent may have died. Use 'subagents list' to check." --mode now
+EXPECTED=$(cat SHARED_DIR/worker-count.txt 2>/dev/null || echo 0)
+```
+
+If fewer workers are active than expected:
+```bash
+openclaw system event --text "Warning: Litmus watchdog: fewer workers active than expected ($EXPECTED expected). Check with 'subagents list'." --mode now
 ```
 
 Do NOT automatically restart workers — that's a human decision. Just alert.
@@ -93,22 +133,54 @@ Do NOT automatically restart workers — that's a human decision. Just alert.
 
 ## Check 5 — Diminishing Returns Trend (every 3rd cycle = 90 min)
 
-Read a timestamp file to decide if this is a "full analysis" cycle:
 ```bash
 LAST=$(cat SHARED_DIR/watchdog-full-check.txt 2>/dev/null || echo 0)
 NOW=$(date +%s)
-if [ $((NOW - LAST)) -gt 5400 ]; then  # 90 minutes
+if [ $((NOW - LAST)) -gt 5400 ]; then
   echo $NOW > SHARED_DIR/watchdog-full-check.txt
-  # run full analysis
+
+  python3 - << 'EOF'
+import json, glob
+from datetime import datetime, timezone, timedelta
+
+attempts = []
+for f in glob.glob('SHARED_DIR/attempts/*.json'):
+    try:
+        d = json.load(open(f))
+        if d['val_bpb'] > 0:
+            d['_ts'] = datetime.fromisoformat(d['timestamp'].replace('Z', '+00:00'))
+            attempts.append(d)
+    except: pass
+
+attempts.sort(key=lambda x: x['_ts'])
+if len(attempts) < 10:
+    print("Too few attempts for trend analysis")
+    exit()
+
+now = datetime.now(timezone.utc)
+first_third = [a for a in attempts if a['_ts'] < attempts[len(attempts)//3]['_ts']]
+last_third = attempts[2*len(attempts)//3:]
+
+def imp_rate(exps):
+    return sum(1 for e in exps if e['status'] == 'improved') / len(exps) if exps else 0
+
+early_rate = imp_rate(first_third)
+recent_rate = imp_rate(last_third)
+
+if early_rate > 0:
+    pct = recent_rate / early_rate * 100
+    print(f"Early improvement rate: {early_rate*100:.1f}%")
+    print(f"Recent improvement rate: {recent_rate*100:.1f}%")
+    print(f"Velocity ratio: {pct:.0f}% of initial rate")
+    if pct < 20:
+        print("DEEP_PLATEAU=true")
+EOF
 fi
 ```
 
-Full analysis: compute improvement rate over the last 3 hours vs the first 3 hours.
-
-If current rate < 20% of initial rate → "deep plateau" alert:
-
+If deep plateau detected:
 ```bash
-openclaw system event --text "📉 Litmus: research velocity has dropped to [X]% of starting rate. Consider: new templates, more agents, or a fresh overnight leisure session to generate new ideas." --mode now
+openclaw system event --text "Litmus: research velocity has dropped significantly. Consider: new templates, more agents, or allowing tonight's Synthesizer to reset the agenda." --mode now
 ```
 
 ---
@@ -116,8 +188,17 @@ openclaw system event --text "📉 Litmus: research velocity has dropped to [X]%
 ## Always: Keep the Log Clean
 
 Append a one-line entry to `SHARED_DIR/watchdog-log.md` for every run:
-```
-[timestamp] OK — [N] workers active, [M] improvements in last 30min, global best: [val_bpb]
+
+```bash
+TOTAL=$(ls SHARED_DIR/attempts/*.json 2>/dev/null | wc -l | tr -d ' ')
+BEST=$(python3 -c "
+import json, glob
+vals = [json.load(open(f))['val_bpb'] for f in glob.glob('SHARED_DIR/attempts/*.json')
+        if json.load(open(f))['val_bpb'] > 0]
+print(f'{min(vals):.6f}' if vals else 'none')
+" 2>/dev/null || echo "none")
+
+echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] OK — total_attempts=$TOTAL global_best=$BEST" >> SHARED_DIR/watchdog-log.md
 ```
 
 This log is the pulse of the system.

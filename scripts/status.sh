@@ -1,83 +1,103 @@
 #!/usr/bin/env bash
-# status.sh — show experiment counts and best val_bpb per agent workspace.
-# The actual agent liveness is tracked by OpenClaw (use `subagents action:list`).
-# This script reports on the ML experiment data stored in each workspace.
+# status.sh — show experiment counts, best val_bpb per agent, and lab git tree.
+# Agent liveness is tracked by OpenClaw (use `subagents action:list`).
 set -euo pipefail
 
 BASE_DIR="${LITMUS_BASE:-$HOME/.litmus}"
 SHARED_DIR="$BASE_DIR/shared"
+LAB_REPO="$BASE_DIR/repo"
 
 if [ ! -d "$BASE_DIR/agents" ]; then
   echo "No agent workspaces found. Run setup.sh and prepare-agents.sh first."
   exit 1
 fi
 
-AGENT_DIRS=("$BASE_DIR"/agents/*)
-if [ ${#AGENT_DIRS[@]} -eq 0 ] || [ ! -d "${AGENT_DIRS[0]}" ]; then
-  echo "No agent workspaces found in $BASE_DIR/agents/"
-  exit 0
-fi
-
-echo "=== Litmus Agent Status ==="
+echo "=== Litmus Status ==="
 echo "Base: $BASE_DIR"
 echo "Time: $(date)"
 echo ""
-printf "%-20s  %-6s  %-12s  %-10s  %-s\n" "AGENT" "EXPS" "BEST val_bpb" "KEEPS" "LAST EXPERIMENT"
-printf "%-20s  %-6s  %-12s  %-10s  %-s\n" "--------------------" "------" "------------" "----------" "---------------"
 
-for AGENT_DIR in "$BASE_DIR"/agents/*/; do
-  AGENT_ID=$(basename "$AGENT_DIR")
-  TSV="$AGENT_DIR/results.tsv"
+# --- Per-agent status from attempt records ---
+echo "--- Agent Status (from shared/attempts/) ---"
 
-  if [ ! -f "$TSV" ]; then
-    printf "%-20s  %-6s  %-12s  %-10s  %-s\n" "$AGENT_ID" "0" "-" "-" "(no data yet)"
-    continue
-  fi
+python3 - "$SHARED_DIR" << 'EOF'
+import json, glob, sys, os
+from datetime import datetime, timezone, timedelta
+from collections import defaultdict
 
-  # Skip header line
-  DATA=$(tail -n +2 "$TSV")
-  if [ -z "$DATA" ]; then
-    printf "%-20s  %-6s  %-12s  %-10s  %-s\n" "$AGENT_ID" "0" "-" "-" "(no experiments yet)"
-    continue
-  fi
+shared_dir = sys.argv[1]
+attempts_dir = os.path.join(shared_dir, 'attempts')
 
-  TOTAL=$(echo "$DATA" | wc -l | tr -d ' ')
-  KEEPS=$(echo "$DATA" | awk -F'\t' '$4 == "keep"' | wc -l | tr -d ' ')
+attempts = []
+for f in glob.glob(os.path.join(attempts_dir, '*.json')):
+    try:
+        d = json.load(open(f))
+        if d.get('val_bpb', 0) > 0:
+            attempts.append(d)
+    except: pass
 
-  # Best val_bpb (exclude crashes with val_bpb=0.000000)
-  BEST=$(echo "$DATA" | awk -F'\t' '$4 != "crash" && $2 > 0 {print $2}' | sort -n | head -1)
-  [ -z "$BEST" ] && BEST="-"
+if not attempts:
+    print("  No attempt records yet.")
+    sys.exit(0)
 
-  # Last experiment description
-  LAST=$(echo "$DATA" | tail -1 | awk -F'\t' '{print $5}' | cut -c1-40)
-  [ -z "$LAST" ] && LAST="-"
+by_agent = defaultdict(list)
+for a in attempts:
+    by_agent[a['agent_id']].append(a)
 
-  printf "%-20s  %-6s  %-12s  %-10s  %-s\n" "$AGENT_ID" "$TOTAL" "$BEST" "$KEEPS" "$LAST"
-done
+now = datetime.now(timezone.utc)
+print(f"  {'AGENT':<14} {'EXPS':<6} {'BEST':<10} {'WINS':<5} {'SINCE_WIN':<10} {'LAST_EXP':<8} {'STATUS'}")
+print(f"  {'------':<14} {'----':<6} {'----':<10} {'----':<5} {'---------':<10} {'--------':<8} {'------'}")
+
+for agent_id in sorted(by_agent):
+    exps = sorted(by_agent[agent_id], key=lambda x: x['timestamp'])
+    best = min(e['val_bpb'] for e in exps)
+    wins = sum(1 for e in exps if e['status'] == 'improved')
+    since_win = 0
+    for e in reversed(exps):
+        if e['status'] == 'improved': break
+        since_win += 1
+    last = exps[-1]
+    last_ts = datetime.fromisoformat(last['timestamp'].replace('Z','+00:00'))
+    mins_ago = int((now - last_ts).total_seconds() / 60)
+    last_str = f"{mins_ago}m ago"
+    stagnant = "STAGNANT" if since_win >= 12 else "active"
+    slow = " SLOW" if mins_ago > 25 else ""
+    print(f"  {agent_id:<14} {len(exps):<6} {best:<10.6f} {wins:<5} {since_win:<10} {last_str:<8} {stagnant}{slow}")
+
+print()
+global_best = min(a['val_bpb'] for a in attempts)
+global_best_a = min(attempts, key=lambda x: x['val_bpb'])
+total = len(attempts)
+wins = sum(1 for a in attempts if a['status'] == 'improved')
+print(f"  Global best: {global_best:.6f} by {global_best_a['agent_id']} (commit {global_best_a['commit']})")
+print(f"  Total: {total} experiments, {wins} improvements ({wins/total*100:.1f}% success rate)")
+EOF
 
 echo ""
 
-# Global best
-echo "--- Global best across all agents ---"
-GLOBAL_BEST=""
-GLOBAL_AGENT=""
-for AGENT_DIR in "$BASE_DIR"/agents/*/; do
-  TSV="$AGENT_DIR/results.tsv"
-  [ ! -f "$TSV" ] && continue
-  BEST=$(tail -n +2 "$TSV" | awk -F'\t' '$4 != "crash" && $2 > 0 {print $2}' | sort -n | head -1)
-  [ -z "$BEST" ] && continue
-  if [ -z "$GLOBAL_BEST" ] || awk "BEGIN {exit !($BEST < $GLOBAL_BEST)}"; then
-    GLOBAL_BEST="$BEST"
-    GLOBAL_AGENT=$(basename "$AGENT_DIR")
-  fi
-done
+# --- Mode ---
+MODE=$(cat "$SHARED_DIR/mode.txt" 2>/dev/null | head -1 || echo "unknown")
+COUNT=$(cat "$SHARED_DIR/global-experiment-count.txt" 2>/dev/null || echo "?")
+LAST_SYNTH=$(cat "$SHARED_DIR/last-synthesis-count.txt" 2>/dev/null || echo "?")
+echo "--- System State ---"
+echo "  Mode: $MODE"
+echo "  Global experiment count: $COUNT"
+echo "  Last synthesis at experiment: $LAST_SYNTH"
+echo "  Skills in library: $(ls "$SHARED_DIR/skills/"*.md 2>/dev/null | grep -v INDEX | wc -l | tr -d ' ')"
+echo "  Open anomalies: $(ls "$SHARED_DIR/notes/anomalies/"*.md 2>/dev/null | wc -l | tr -d ' ')"
+echo ""
 
-if [ -n "$GLOBAL_BEST" ]; then
-  echo "  val_bpb: $GLOBAL_BEST  (agent: $GLOBAL_AGENT)"
-else
-  echo "  No completed experiments yet."
+# --- Git lab tree ---
+if [ -d "$LAB_REPO/.git" ]; then
+  echo "--- Lab Git Tree (all agent branches) ---"
+  git -C "$LAB_REPO" log --all --oneline --graph | head -30
+  echo ""
+  echo "  All worktrees:"
+  git -C "$LAB_REPO" worktree list
 fi
 
 echo ""
-echo "Tip: 'subagents action:list' in OpenClaw shows which agents are currently running."
-echo "Tip: 'bash results.sh --top 10' for the full leaderboard."
+echo "Tips:"
+echo "  bash results.sh --top 20         — full leaderboard"
+echo "  bash results.sh --agent arch-1   — single agent history"
+echo "  subagents action:list             — check which agents are running (in OpenClaw)"

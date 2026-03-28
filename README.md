@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/kuberwastaken/litmus/actions/workflows/deploy-site.yml"><img src="https://img.shields.io/github/actions/workflow/status/kuberwastaken/litmus/deploy-site.yml?branch=main&style=for-the-badge" alt="Deploy status"></a>
-  <a href="package.json"><img src="https://img.shields.io/badge/version-0.1.0-ff4500?style=for-the-badge" alt="Version"></a>
+  <a href="package.json"><img src="https://img.shields.io/badge/version-1.1.0-ff4500?style=for-the-badge" alt="Version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT--0-blue?style=for-the-badge" alt="MIT-0 License"></a>
   <a href="https://clawhub.ai/kuberwastaken/litmus"><img src="https://img.shields.io/badge/OpenClaw-skill-8a2be2?style=for-the-badge" alt="ClawHub skill"></a>
 </p>
