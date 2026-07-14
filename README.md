@@ -9,7 +9,7 @@
   <a href="package.json"><img src="https://img.shields.io/badge/version-1.1.1-ff4500?style=for-the-badge" alt="Version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT--0-blue?style=for-the-badge" alt="MIT-0 License"></a>
   <a href="https://clawhub.ai/kuberwastaken/litmus"><img src="https://img.shields.io/badge/OpenClaw-skill-8a2be2?style=for-the-badge" alt="ClawHub skill"></a>
-  <a href="https://www.skills.sh/kuberwastaken/litmus"><img src="https://img.shields.io/badge/skills.sh-skill-000000?style=for-the-badge" alt="skills.sh skill"></a>
+  <a href="https://www.skills.sh/kuberwastaken/litmus/litmus"><img src="https://img.shields.io/badge/skills.sh-skill-000000?style=for-the-badge" alt="skills.sh skill"></a>
 </p>
 
 **Litmus** is an [OpenClaw](https://github.com/openclaw/openclaw) skill that turns your always-on GPU machine into a self-directing ML research lab. Multiple native subagents run experiments overnight, each on their own git branch. A Director steers them every two hours. A Synthesizer distills collective knowledge into a reusable skills library at 04:00. A circadian rhythm shifts agents into creative thinking at 03:00. A research narrative lands in your chat by 08:00.
